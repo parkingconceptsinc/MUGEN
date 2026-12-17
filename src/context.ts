@@ -15,6 +15,8 @@ export type MenuTarget = {
 export type SleepState = { endsAt: number | null; endOfTrack: boolean };
 
 export type Actions = {
+  openSearch(): void;
+  resumeTrack(id: string): void;
   playTracks(ids: string[], startId?: string, options?: { shuffle?: boolean; source?: string }): void;
   togglePlay(): void;
   next(): void;

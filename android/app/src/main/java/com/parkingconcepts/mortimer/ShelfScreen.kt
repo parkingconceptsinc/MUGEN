@@ -108,14 +108,15 @@ fun ShelfSection(
     var query by remember(kind) { mutableStateOf("") }
     var sort by remember(kind) { mutableStateOf(prefs.getString("shelf_sort", "recent") ?: "recent") }
     var series by remember(kind) { mutableStateOf<String?>(null) }
+    var readingFilter by remember(kind) { mutableStateOf("All") }
     var menu by remember { mutableStateOf<LibraryItem?>(null) }
     val noun = if (kind == "books") "books" else "comics"
 
     val shelf = library.filter { it.kind == kind }
     val folders = remember(shelf) { shelf.map { it.folder }.filter { it.isNotBlank() }.distinct().sortedBy { it.lowercase() } }
-    val shown = remember(shelf, query, sort, series) {
+    val shown = remember(shelf, query, sort, series, readingFilter) {
         val q = query.trim().lowercase()
-        val list = shelf.filter { (series == null || it.folder == series) && (q.isEmpty() || it.title.lowercase().contains(q) || it.folder.lowercase().contains(q)) }
+        val list = shelf.filter { (series == null || it.folder == series) && matchesLibraryItem(it, q) && when (readingFilter) { "Read" -> it.finished; "In progress" -> it.started; "Unread" -> !it.finished && !it.started; else -> true } }
         when (sort) {
             "title" -> list.sortedBy { naturalKey(it.title) }
             "added" -> list.sortedByDescending { it.addedAt }
@@ -174,6 +175,7 @@ fun ShelfSection(
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("All", "Unread", "In progress", "Read").forEach { label -> Chip(label, readingFilter == label) { readingFilter = label } } }
                     if (folders.size > 1) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
                             Chip("All", series == null) { series = null }

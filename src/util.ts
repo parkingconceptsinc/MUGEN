@@ -126,7 +126,12 @@ export function sortTracks(list: Track[], sort: SongSort, plays: Record<string, 
 export const albumOrder = (a: Track, b: Track) => (a.trackNo ?? 9999) - (b.trackNo ?? 9999) || compareText(a.name, b.name);
 
 export function matches(t: Track, q: string) {
-  return [t.title, t.artist, t.album, t.albumArtist, t.genre, t.name].some((v) => v.toLowerCase().includes(q));
+  return matchesLibraryText(q, [t.title, t.artist, t.album, t.albumArtist, t.genre, t.name, t.folder, t.path]);
+}
+export function matchesLibraryText(query: string, values: Array<string | undefined>) {
+  const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
+  const text = normalize(values.filter(Boolean).join(" "));
+  return normalize(query).split(/\s+/).filter(Boolean).every(term => text.includes(term));
 }
 
 export function srtToVtt(text: string) {

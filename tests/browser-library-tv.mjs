@@ -73,6 +73,8 @@ try {
   assert.deepEqual(errors, []);
   console.log('PASS PWA: quota abort saves 100, retry adds 205, repeat/reload preserves 305 without duplicates');
   await page.getByText('Loading your library…', { exact: true }).waitFor({ state: 'hidden' });
+  await page.getByText('Restoring your library…', { exact: true }).waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: 'Music', exact: true }).first().click();
   const addFolder = page.locator('.library').getByRole('button', { name: 'Add folder', exact: true });
   await page.evaluate(() => {
     window.showDirectoryPicker = undefined;

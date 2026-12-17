@@ -1,4 +1,5 @@
 node_modules/
+.codex-attachments/
 dist/
 tizen/build/
 tizen/artifacts/

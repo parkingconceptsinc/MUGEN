@@ -5,10 +5,12 @@ import { ScreenHeader, Toggle } from "../components";
 import type { VideoFit } from "../types";
 import { ACCENTS, formatSize } from "../util";
 import { usePref } from "../prefs";
+import { PwaSettings } from "../pwa";
 
 const APP_VERSION = __APP_VERSION__;
 
 const SHORTCUTS: Array<[string, string]> = [
+  ["Ctrl / ⌘ K", "Search the entire library"],
   ["Space / K", "Play / pause"], ["← / J", "Skip back"], ["→ / L", "Skip forward"], ["↑ / ↓", "Volume"],
   ["N / P", "Next / previous"], ["M", "Mute"], ["S", "Shuffle"], ["R", "Repeat mode"], ["[ / ] / =", "Slower / faster / normal speed"], ["F", "Video fullscreen"],
 ];
@@ -114,6 +116,7 @@ export function Settings({ theme, onThemeChange }: { theme: "dark" | "light"; on
       </Card>
 
       <Card title="App">
+        <PwaSettings />
         <Row label="Version" hint="Installed MUGEN PWA build">
           <span className="badge">v{APP_VERSION}</span>
         </Row>

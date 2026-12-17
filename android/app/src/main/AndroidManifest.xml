@@ -70,6 +70,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".WorldTvActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+            android:supportsPictureInPicture="true" android:resizeableActivity="true"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
 
         <receiver
             android:name="androidx.media3.session.MediaButtonReceiver"

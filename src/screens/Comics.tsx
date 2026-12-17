@@ -4,8 +4,9 @@ import { usePlayer } from "../context";
 import { Art, ScreenHeader, Sheet, SheetItem } from "../components";
 import { usePref } from "../prefs";
 import type { Comic, ComicSort, Shelf } from "../types";
-import { compareText, formatSize } from "../util";
+import { compareText, formatSize, matchesLibraryText } from "../util";
 import { isTextFormat } from "../comics";
+import { readingState } from "../discovery";
 
 const seriesName = (path: string) => (path ? path.slice(path.lastIndexOf("/") + 1) : "Other");
 
@@ -21,17 +22,18 @@ export function Comics({ shelfOverride }: { shelfOverride?: Shelf }) {
   const [sort, setSort] = usePref<ComicSort>("comicSort", "recent");
   const [series, setSeries] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [readingFilter, setReadingFilter] = useState("all");
   const [menu, setMenu] = useState<{ comic: Comic; info: boolean } | null>(null);
   const folders = useMemo(() => Array.from(new Set(comics.map((c) => c.folder))).sort(compareText), [comics]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = comics.filter((c) => (series == null || c.folder === series) && (!q || c.title.toLowerCase().includes(q) || c.folder.toLowerCase().includes(q)));
+    const list = comics.filter((c) => (series == null || c.folder === series) && (readingFilter === "all" || readingState(comicProgress[c.id]) === readingFilter) && matchesLibraryText(q, [c.title, c.author, c.name, c.folder, c.path, c.format]));
     if (sort === "title") list.sort((a, b) => compareText(a.title, b.title));
     else if (sort === "added") list.sort((a, b) => b.addedAt - a.addedAt);
     else list.sort((a, b) => (comicProgress[b.id]?.at ?? 0) - (comicProgress[a.id]?.at ?? 0) || b.addedAt - a.addedAt);
     return list;
-  }, [comics, series, query, sort, comicProgress]);
+  }, [comics, series, query, sort, comicProgress, readingFilter]);
 
   const reading = useMemo(() => comics
     .filter((c) => { const p = comicProgress[c.id]; return p && p.page > 0 && p.page < p.pages - 1; })
@@ -40,9 +42,9 @@ export function Comics({ shelfOverride }: { shelfOverride?: Shelf }) {
 
   const status = (c: Comic) => {
     const p = comicProgress[c.id];
-    if (!p) return { pct: 0, label: c.pages ? `${c.pages} pages` : c.format.toUpperCase() };
+    if (!p || !Number.isFinite(p.page) || !Number.isFinite(p.pages) || p.pages < 1 || p.page < 0) return { pct: 0, label: c.pages ? `${c.pages} pages` : c.format.toUpperCase() };
     if (p.page >= p.pages - 1) return { pct: 100, label: "Read" };
-    const pct = ((p.page + 1) / p.pages) * 100;
+    const pct = Math.max(0, Math.min(100, ((p.page + 1) / p.pages) * 100));
     return { pct, label: c.format === "epub" || isTextFormat(c.format) ? `${Math.max(1, Math.round(pct))}% read` : `Page ${p.page + 1} of ${p.pages}` };
   };
 
@@ -99,6 +101,7 @@ export function Comics({ shelfOverride }: { shelfOverride?: Shelf }) {
             </div>
           )}
           <div className="listToolbar">
+            <select className="select" value={readingFilter} onChange={e => setReadingFilter(e.target.value)} aria-label="Reading status"><option value="all">All reading states</option><option value="unread">Unread</option><option value="reading">In progress</option><option value="finished">Read</option></select>
             <span className="listMeta">{shown.length} {noun}{shown.length === 1 ? "" : "s"}</span>
             <select className="select" value={sort} onChange={(e) => setSort(e.target.value as ComicSort)} aria-label="Sort comics">
               <option value="recent">Recently read</option>

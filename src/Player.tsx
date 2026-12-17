@@ -1,7 +1,7 @@
 import { sanitizeAudioLabEq } from "./audioLabModel";
 import { decodeSubtitles, parseSubtitles, serializeSubtitles, validateSync, type SubtitleCue } from "./subtitles";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type InputHTMLAttributes } from "react";
-import { BookOpen, Clapperboard, Disc3, Download, FilePlus, FolderOpen, Library as LibraryIcon, ListMusic, Settings as SettingsIcon, SlidersHorizontal, type LucideIcon, Images } from "lucide-react";
+import { BookOpen, Clapperboard, Disc3, Download, FilePlus, FolderOpen, House, Search, Tv, Library as LibraryIcon, ListMusic, Settings as SettingsIcon, SlidersHorizontal, type LucideIcon, Images } from "lucide-react";
 import { applyAudio, attachElement, connectAudioLabNode, EQ_PRESETS, getAudioLabSettings, initEngine, resumeEngine, subscribeAudioLab } from "./audioEngine";
 import { decodeAudioTrack, type DecodedAudio } from "./codecAudioDecoder";
 import { PlayerContext, ProgressContext, type Actions, type MenuTarget, type PlayerState, type SleepState } from "./context";
@@ -23,6 +23,7 @@ import { NowPlaying } from "./screens/NowPlaying";
 import { Queue } from "./screens/Queue";
 const Studio = lazy(() => import("./screens/Studio").then((m) => ({ default: m.Studio })));
 const AudioLab = lazy(() => import("./screens/AudioLab").then((m) => ({ default: m.AudioLab })));
+const Television = lazy(() => import("./screens/Television").then((m) => ({ default: m.Television })));
 import { Settings } from "./screens/Settings";
 import { Videos } from "./screens/Videos";
 import { Comics } from "./screens/Comics";
@@ -32,14 +33,19 @@ import { ComicReader } from "./screens/ComicReader";
 import { EpubReader } from "./screens/EpubReader";
 import { TextReader } from "./screens/TextReader";
 import { readEpubInfo } from "./epub";
+import { Home } from "./screens/Home";
+import { GlobalSearch } from "./GlobalSearch";
+import { UpdateNotice } from "./pwa";
 
 const NAV: Array<[Screen, string, string, LucideIcon, boolean]> = [
+  ["home", "Home", "Home", House, true],
   ["library", "Music", "Music", LibraryIcon, true],
   ["videos", "Videos", "Videos", Clapperboard, true],
+  ["tv", "World TV", "TV", Tv, true],
   ["books", "Books", "Books", BookOpen, true],
   ["comics", "Comics", "Comics", BookOpen, true],
-  ["photos", "Photos", "Photos", Images, true],
-  ["player", "Now Playing", "Playing", Disc3, true],
+  ["photos", "Photos", "Photos", Images, false],
+  ["player", "Now Playing", "Playing", Disc3, false],
   ["queue", "Queue", "Queue", ListMusic, false],
   ["studio", "Studio", "Studio", Clapperboard, true],
   ["eq", "Audio Lab", "Audio Lab", SlidersHorizontal, true],
@@ -82,7 +88,7 @@ export function Player() {
   const playRequest = useRef(0);
   const comicBusy = useRef(false);
   const rescanStarted = useRef(false);
-  const returnScreen = useRef<Screen>("library");
+  const returnScreen = useRef<Screen>("home");
   const codecAudioRef = useRef<CodecAudioState | null>(null);
   const codecFallbackBusy = useRef(new Set<string>());
   const codecFallbackAttempted = useRef(new Set<string>());
@@ -130,7 +136,7 @@ export function Player() {
   const [playlists, setPlaylists] = usePref<Playlist[]>("playlists", []);
   const [studioVisited, setStudioVisited] = useState(false);
   const [labVisited, setLabVisited] = useState(false);
-  const [screen, setScreen] = useState<Screen>("library");
+  const [screen, setScreen] = useState<Screen>("home");
   useEffect(() => {
     if (screen === "studio") setStudioVisited(true);
     if (screen === "eq") setLabVisited(true);
@@ -147,6 +153,7 @@ export function Player() {
     window.addEventListener("resize", revealActiveTab);
     return () => window.removeEventListener("resize", revealActiveTab);
   }, [screen]);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [routes, setRoutes] = useState<Route[]>([{ view: "home" }]);
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -208,11 +215,12 @@ export function Player() {
   }
 
   function handleBack() {
-    if (menu) setMenu(null);
+    if (searchOpen) setSearchOpen(false);
+    else if (menu) setMenu(null);
     else if (reader) setReader(null);
     else if (screen === "player" && returnScreen.current !== "player") setScreen(returnScreen.current);
-    else if (screen !== "library") setScreen("library");
-    else if (routes.length > 1) setRoutes((r) => r.slice(0, -1));
+    else if (screen === "library" && routes.length > 1) setRoutes((r) => r.slice(0, -1));
+    else if (screen !== "home") setScreen("home");
   }
 
   function stopCodecAudio() {
@@ -821,6 +829,20 @@ export function Player() {
   }
 
   const impl: Actions = {
+    openSearch() { setSearchOpen(true); },
+    resumeTrack(id) {
+      const track = trackMap.get(id); if (!track) return;
+      if (id === current?.id && mediaRef.current) {
+        wantPlay.current = true;
+        if (!playing) startPlayback(mediaRef.current);
+      } else {
+        const saved = readPref<{ id: string; time: number } | null>("resume", null);
+        const time = track.kind === "video" ? videoProgress[id] : saved?.id === id ? saved.time : 0;
+        playTracks([id], id, { shuffle: false, source: "Continue playing" });
+        pendingSeek.current = Number.isFinite(time) && time > 0 && (!track.duration || time < track.duration - 5) ? time : 0;
+      }
+      if (screen !== "player") { returnScreen.current = screen; setScreen("player"); pushHistory(); }
+    },
     playTracks,
     togglePlay() {
       const el = mediaRef.current;
@@ -1219,6 +1241,7 @@ export function Player() {
       pushHistory();
     },
     goTo(target) {
+      setSearchOpen(false);
       if (target === screen) {
         if (target === "library") setRoutes([{ view: "home" }]);
         return;
@@ -1770,8 +1793,13 @@ export function Player() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (screen === "studio" || screen === "eq") return;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        if (reader || menu) return;
+        event.preventDefault(); setSearchOpen(open => !open); return;
+      }
+      if (screen === "studio" || screen === "eq" || screen === "tv") return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.defaultPrevented || target?.closest('[role="dialog"], [role="alertdialog"]')) return;
       if (target?.closest("input, textarea, select, [contenteditable]")) return;
       // Space/Enter on a focused control must activate that control, not toggle playback.
       if ((event.key === " " || event.key === "Enter") && target?.closest("button, a, summary, [role=button], [role=switch]")) return;
@@ -1806,7 +1834,7 @@ export function Player() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [actions, screen]);
+  }, [actions, screen, reader, menu]);
 
   const state: PlayerState = useMemo(() => ({
     loaded, tracks, trackMap, queue, qIndex, queueSource, current, playing, shuffle, repeat, volume, muted, speed, preservePitch,
@@ -1823,7 +1851,7 @@ export function Player() {
   const importProgressPercent = importing ? getImportProgressPercent(importing.done, importing.total) : null;
   const accentColor = ACCENTS[accent] ?? ACCENTS.Coral;
 
-  const swipeScreens: Screen[] = ["library", "videos", "books", "comics", "photos"];
+  const swipeScreens: Screen[] = ["home", "library", "videos", "books", "comics", "photos"];
   function handleSwipeStart(event: React.TouchEvent<HTMLElement>) {
     const target = event.target as HTMLElement;
     if (reader || menu || target.closest("button, a, input, textarea, select, video, audio, [contenteditable], .albumRow, .npTools, .range, .comicReader, .epubReader, .textReader, .photoViewer, .photoTile, [data-no-swipe]")) {
@@ -1836,7 +1864,7 @@ export function Player() {
   function handleSwipeEnd(event: React.TouchEvent<HTMLElement>) {
     const start = swipeStart.current;
     swipeStart.current = null;
-    if (!start || reader || menu) return;
+    if (!start || reader || menu || searchOpen) return;
     const touch = event.changedTouches[0];
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
@@ -1854,12 +1882,13 @@ export function Player() {
       <ProgressContext.Provider value={progress}>
         <div data-swipe-direction={swipeDirection ?? undefined} className={`shell screen-${screen}${current ? " hasCurrent" : ""}${screen === "player" && current?.kind === "video" ? " immersive" : ""}`} style={{ "--accent": accentColor } as CSSProperties}>
           <aside className="sidebar">
-            <div className="brand">
+            <button className="brand brandHome" aria-label="Go to Home" onClick={() => actions.goTo("home")}>
               <img className="logo" src={`${import.meta.env.BASE_URL}logo.png`} alt="Home" />
-            </div>
-            <nav>
+            </button>
+            <button className="sidebarSearch" onClick={actions.openSearch} aria-label="Search library"><Search size={18} /><span>Search</span><kbd>⌘ / Ctrl K</kbd></button>
+            <nav aria-label="Main navigation">
               {NAV.map(([id, label, , Icon]) => (
-                <button key={id} className={screen === id ? "active" : ""} aria-current={screen === id ? "page" : undefined} onClick={() => actions.goTo(id)}>
+                <button key={id} aria-label={label} aria-current={screen === id ? "page" : undefined} className={screen === id ? "active" : ""} onClick={() => actions.goTo(id)}>
                   <Icon size={19} /><span>{label}</span>
                   {id === "queue" && queue.length > 0 && <em>{queue.length}</em>}
                 </button>
@@ -1873,6 +1902,8 @@ export function Player() {
           </aside>
 
           <main className="main" onTouchStart={handleSwipeStart} onTouchEnd={handleSwipeEnd} onTouchCancel={() => { swipeStart.current = null; }} onAnimationEnd={(event) => { if ((event.target as HTMLElement).classList.contains("screen")) setSwipeDirection(null); }}>
+            {screen === "home" && <Home />}
+            {screen === "tv" && <Suspense fallback={<section className="screen" role="status">Loading World TV…</section>}><Television /></Suspense>}
             <Library active={screen === "library"} />
             <NowPlaying active={screen === "player"} />
             {screen === "videos" && <Videos />}
@@ -1891,9 +1922,9 @@ export function Player() {
 
           <MiniPlayer />
 
-          <nav className="tabbar">
+          <nav className="tabbar" aria-label="Main navigation">
             {NAV.filter((n) => n[4]).map(([id, , short, Icon]) => (
-              <button key={id} className={screen === id ? "active" : ""} aria-current={screen === id ? "page" : undefined} onClick={() => actions.goTo(id)}>
+              <button key={id} aria-label={short} aria-current={screen === id ? "page" : undefined} className={screen === id ? "active" : ""} onClick={() => actions.goTo(id)}>
                 <Icon size={21} /><span>{short}</span>
                 {id === "queue" && queue.length > 0 && <em>{queue.length > 99 ? "99+" : queue.length}</em>}
               </button>
@@ -1902,6 +1933,8 @@ export function Player() {
 
           {reader && (() => { const item = comics.find((c) => c.id === reader.id); return item?.format === "epub" ? <EpubReader key={reader.id} /> : item && isTextFormat(item.format) ? <TextReader key={reader.id} /> : <ComicReader key={reader.id} />; })()}
           {menu && <TrackMenu target={menu} onClose={() => actions.back()} />}
+          {searchOpen && <GlobalSearch onClose={() => setSearchOpen(false)} />}
+          <UpdateNotice />
           {importing && (
             <div className={`importBar${importProgressPercent === null ? " indeterminate" : ""}`} role="status">
               <span>{importing.total

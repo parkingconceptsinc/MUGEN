@@ -58,12 +58,14 @@ try {
   await page.evaluate(() => sessionStorage.removeItem('failQueueSave'));
   await page.reload();
   await page.getByText('Loading your library…',{exact:true}).waitFor({state:'hidden'});
+  await page.getByText('Restoring your library…',{exact:true}).waitFor({state:'hidden'});
   const prefs = await page.evaluate(() => Object.fromEntries(['playbackQueue','originalQueue','favorites','playlists','plays','resume'].map(key => [key,JSON.parse(localStorage.getItem('mortimer:'+key))])));
   assert.deepEqual(prefs.playbackQueue,{version:1,ids:['old','other','old','other'],index:2});
   assert.deepEqual(prefs.originalQueue,['old','other','old','other']); assert.deepEqual(prefs.favorites,['old']);
   assert.deepEqual(prefs.playlists[0].trackIds,['old','other','old']); assert.equal(prefs.plays.old,5); assert.equal(prefs.resume.id,'old');
   await page.reload();
   await page.getByText('Loading your library…',{exact:true}).waitFor({state:'hidden'});
+  await page.getByText('Restoring your library…',{exact:true}).waitFor({state:'hidden'});
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('mortimer:playbackQueue'))),prefs.playbackQueue,'a second startup keeps the selected repeated occurrence');
   const input = page.locator('input[type=file][multiple]:not([webkitdirectory])');
   await input.setInputFiles({ name:'Song.wav',mimeType:'audio/wav',buffer:wav });

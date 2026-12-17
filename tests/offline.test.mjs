@@ -9,9 +9,9 @@ function harness({ failInstall = false } = {}) {
   const deleted = [];
   let network = 0;
   let skipped = false;
-  const cache = { addAll: async () => { if (failInstall) throw Error('offline'); }, match: async (r) => entries.get(typeof r === 'string' ? r : r.url) };
-  const self = { location: { href: 'https://app.test/MUGEN/sw.js', origin: 'https://app.test' }, addEventListener: (type, fn) => listeners[type] = fn, clients: { claim: async () => {} }, skipWaiting: async () => { skipped = true; } };
-  runInNewContext(source, { self, caches: { open: async () => cache, keys: async () => ['unrelated', 'mugen-shell-old', 'mugen-shell-dev'], delete: async (k) => { deleted.push(k); } }, URL, Request: class { constructor(url) { this.url = new URL(url, self.location.href).href; } }, fetch: async () => { network++; return new Response('network'); } });
+  const cache = { put: async () => {}, match: async (r) => entries.get(typeof r === 'string' ? r : r.url) };
+  const self = { location: { href: 'https://app.test/MUGEN/sw.js', origin: 'https://app.test' }, addEventListener: (type, fn) => listeners[type] = fn, clients: { matchAll: async () => [], claim: async () => {} }, skipWaiting: async () => { skipped = true; } };
+  runInNewContext(source, { self, caches: { open: async () => cache, keys: async () => ['unrelated', 'mugen-shell-old', 'mugen-shell-dev'], delete: async (k) => { deleted.push(k); } }, URL, Request: class { constructor(url) { this.url = new URL(url, self.location.href).href; } }, fetch: async () => { network++; if (failInstall) throw Error('offline'); const response = new Response('network'); Object.defineProperty(response, 'type', { value: 'basic' }); return response; } });
   return { listeners, deleted, get network() { return network; }, get skipped() { return skipped; } };
 }
 test('install failure removes partial new cache, preserves old shell', async () => {

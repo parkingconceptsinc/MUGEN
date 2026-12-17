@@ -36,6 +36,7 @@ jobs:
           node tests/browser-library-tv.mjs
           node tests/browser-audio-library.mjs
           node tests/browser-studio-audiolab.mjs
+          node tests/browser-world-tv.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
