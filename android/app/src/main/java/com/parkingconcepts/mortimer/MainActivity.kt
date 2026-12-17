@@ -185,7 +185,7 @@ private val SECTIONS = listOf(
     Section("playing", "Now Playing", "◉"),
     Section("videos", "Videos", "▶"),
     Section("tv", "World TV", "▣"),
-    Section("editor", "Editor", "✂"),
+    Section("editor", "Studio", "✂"),
     Section("books", "Books", "▤"),
     Section("comics", "Comics", "▧"),
     Section("photos", "Photos", "▦"),
@@ -193,7 +193,7 @@ private val SECTIONS = listOf(
     Section("services", "Services", "♪"),
     Section("settings", "Settings", "⚙"),
 )
-private val TABS = listOf("home", "music", "tv", "editor", "books", "comics", "photos")
+private val TABS = listOf("home", "music", "videos", "tv", "books", "comics", "editor", "eq", "settings")
 
 /**
  * SAF content URIs often end in an opaque document ID instead of a filename.
