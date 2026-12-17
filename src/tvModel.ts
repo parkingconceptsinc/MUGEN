@@ -74,9 +74,21 @@ export function parseM3u(text: string, sourceId: string, base?: string): TvChann
   if (!channels.length) throw new Error("No compatible HTTPS channels found. Login-dependent links and custom request headers are unsupported.");
   return channels;
 }
-export function filterTv(channels: TvChannel[], query: string, country: string, language: string, category: string, favorites?: Set<string>) {
+export function filterTv(channels: TvChannel[], query: string, country: string, language: string, category: string, favorites?: Set<string>, names?: Pick<TvCatalog, "countries" | "languages" | "categories">) {
   const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
   const terms = normalize(query).split(/\s+/).filter(Boolean);
   return channels.filter(c => (!country || c.country === country) && (!language || c.languages.includes(language)) && (!category || c.categories.includes(category))
-    && (!favorites || favorites.has(c.id)) && terms.every(t => normalize(`${c.name} ${c.country} ${c.categories.join(" ")}`).includes(t)));
+    && (!favorites || favorites.has(c.id)) && terms.every(t => normalize(`${c.name} ${c.country} ${names?.countries[c.country] || ""} ${c.languages.map(l => names?.languages[l] || l).join(" ")} ${c.categories.map(cat => names?.categories[cat] || cat).join(" ")}`).includes(t)));
+}
+export function tvCountryFlag(code: string) {
+  return /^[A-Z]{2}$/.test(code) ? String.fromCodePoint(...[...code].map(c => c.charCodeAt(0) + 127397)) : "◎";
+}
+export function sortTvChannels(channels: TvChannel[], sort: string, favorites: Set<string>, recent: string[], query: string, countries: Record<string, string> = {}) {
+  const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().trim();
+  const text = normalize(query), order = new Map(recent.map((id, i) => [id, i]));
+  const rank = (c: TvChannel) => !text ? 0 : normalize(c.name) === text ? 0 : normalize(c.name).startsWith(text) ? 1 : 2;
+  return [...channels].sort((a, b) => rank(a) - rank(b)
+    || (sort === "featured" ? Number(favorites.has(b.id)) - Number(favorites.has(a.id)) || (order.get(a.id) ?? 100) - (order.get(b.id) ?? 100) : 0)
+    || (sort === "country" ? (countries[a.country] || a.country).localeCompare(countries[b.country] || b.country) : 0)
+    || a.name.localeCompare(b.name, undefined, { numeric: true }));
 }

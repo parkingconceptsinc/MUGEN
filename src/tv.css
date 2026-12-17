@@ -22,13 +22,28 @@
 .tvCardFoot { padding: 0 12px 8px 18px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10px; color: var(--muted); }
 .tvCard button:hover b, .tvCard .iconBtn[aria-pressed=true], .tvPin[aria-pressed=true] { color: var(--accent); }
 .tvMore { display: flex; margin: 24px auto; }
+.tvListTools { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 18px 0; }
+.tvListTools label { display: grid; gap: 6px; min-width: 110px; font-size: 11px; color: var(--muted); }
+.tvQualityTags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 10px; }
+.tvQualityTags em { font-size: 9px; font-style: normal; border-radius: 5px; background: var(--panel2); color: var(--muted); padding: 4px 6px; }
+.tvCardFoot a { color: var(--muted); white-space: nowrap; }
+.tvPagination { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 14px; margin: 24px 0; }
+.tvPagination span { font-size: 11px; color: var(--muted); }
+.tvCompactList { grid-template-columns: 1fr; gap: 8px; }
+.tvCompactList .tvCard { display: flex; align-items: center; }
+.tvCompactList .tvChannelPlay { flex: 1; padding: 12px; display: grid; grid-template-columns: 58px 1fr; column-gap: 14px; align-items: center; }
+.tvCompactList .tvMonogram { grid-row: 1 / 5; margin: 0; min-height: 58px; padding: 10px; font-size: 15px; }
+.tvCompactList .tvMonogram svg { display: none; }
+.tvCompactList .tvCardFoot { flex-shrink: 0; padding: 12px; }
 .tvPlayerAnchor { scroll-margin-top: 15px; }
 .tvPlayer { border: 1px solid var(--line); background: var(--panel); padding: 18px; border-radius: 18px; margin-bottom: 24px; }
 .tvNow { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; gap: 12px; }
 .tvNow h2 { font-size: 20px; margin: 7px 0 0; overflow-wrap: anywhere; }
-.tvVideo { background: #000; aspect-ratio: 16/9; max-height: 70vh; margin: auto; display: flex; justify-content: center; align-items: center; border-radius: 10px; overflow: hidden; }
+.tvVideo { position: relative; background: #000; aspect-ratio: 16/9; max-height: 70vh; margin: auto; display: flex; justify-content: center; align-items: center; border-radius: 10px; overflow: hidden; }
 .tvVideo video { width: 100%; height: 100%; object-fit: contain; }
 .tvVideo:fullscreen { border-radius: 0; max-height: none; width: 100%; height: 100%; aspect-ratio: auto; }
+.tvVideo.tvTheatre { position: fixed; inset: 0; z-index: 10000; width: 100vw; height: 100dvh; max-height: none; border-radius: 0; aspect-ratio: auto; }
+.tvExitFullscreen { position: absolute; top: max(16px,env(safe-area-inset-top)); right: max(16px,env(safe-area-inset-right)); color: #fff; background: #0009; }
 .tvPlaybackTools { margin: 12px 0; }
 .tvPlaybackTools > span { margin-right: auto; color: var(--muted); font-size: 12px; }
 .tvSignalControls { align-items: end; margin-bottom: 14px; }
@@ -49,3 +64,4 @@
 .tvSource small { display: block; margin-top: 6px; color: var(--muted); font-size: 11px; }
 .tvScreen .emptyState { gap: 16px; }
 @media(max-width:600px) { .tvFilters { grid-template-columns: 1fr 1fr; } .tvGrid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; } .tvChannelPlay { padding: 12px 12px 8px; } .tvCardFoot { padding-left: 12px; } .tvMonogram { padding: 12px; } .tvPlayer { padding: 10px; } .tvTabs { gap: 6px; } .tvTabs .btn { padding: 10px; font-size: 11px; } .tvSources { padding: 16px; } .tvSource { flex-wrap: wrap; } }
+@media(max-width:600px) { .tvCompactList { grid-template-columns: 1fr; } .tvCompactList .tvCardFoot { flex-direction: column; gap: 2px; font-size: 9px; } .tvCompactList .tvChannelPlay { grid-template-columns: 42px 1fr; column-gap: 10px; } .tvCompactList .tvMonogram { min-height: 42px; padding: 6px; font-size: 13px; } }

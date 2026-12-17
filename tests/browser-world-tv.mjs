@@ -19,6 +19,11 @@ const api={
 };
 const browser=await chromium.launch({headless:true});
 const context=await browser.newContext({viewport:{width:1280,height:900}});
+// Exercise the fallback even on newer Chromium builds with native HLS support.
+await context.addInitScript(() => {
+  const native = HTMLMediaElement.prototype.canPlayType;
+  HTMLMediaElement.prototype.canPlayType = function(type) { return /mpegurl/i.test(type) ? '' : native.call(this,type); };
+});
 const page=await context.newPage(); page.setDefaultTimeout(20_000);
 const errors=[]; page.on('pageerror',e=>errors.push(e.message));
 let rejectRefresh=false;
@@ -43,6 +48,10 @@ try {
   assert.equal(await page.locator('.tvVideo video').evaluate(el=>el.muted),true);
   // Chromium requires the HLS.js/MSE branch for this MPEG-TS fixture.
   await page.getByRole('combobox',{name:'TV quality',exact:true}).waitFor();
+  await page.getByRole('button',{name:'TV fullscreen',exact:true}).click();
+  await page.getByRole('button',{name:'Exit TV fullscreen',exact:true}).waitFor();
+  assert.equal(await page.locator('.tvVideo video').evaluate(el=>el.controls),true);
+  await page.getByRole('button',{name:'Exit TV fullscreen',exact:true}).click();
   await page.getByRole('button',{name:'Retry',exact:true}).click();
   await page.getByText('Live',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Close TV player',exact:true}).click();

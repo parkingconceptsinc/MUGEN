@@ -1,0 +1,146 @@
+[
+  {
+    "name": "NASA+",
+    "region": "United States · Space & science",
+    "url": "https://plus.nasa.gov/",
+    "kind": "Public"
+  },
+  {
+    "name": "France 24",
+    "region": "France · International news",
+    "url": "https://www.france24.com/en/live",
+    "kind": "Public"
+  },
+  {
+    "name": "DW",
+    "region": "Germany · International news",
+    "url": "https://www.dw.com/en/live-tv/channel-english",
+    "kind": "Public"
+  },
+  {
+    "name": "NHK WORLD-JAPAN",
+    "region": "Japan · News & culture",
+    "url": "https://www3.nhk.or.jp/nhkworld/en/live/",
+    "kind": "Public"
+  },
+  {
+    "name": "UN Web TV",
+    "region": "United Nations · Live meetings",
+    "url": "https://webtv.un.org/en",
+    "kind": "Public"
+  },
+  {
+    "name": "ARTE",
+    "region": "France / Germany · Arts & documentaries",
+    "url": "https://www.arte.tv/en/",
+    "kind": "Public"
+  },
+  {
+    "name": "Al Jazeera",
+    "region": "Qatar · International news",
+    "url": "https://www.aljazeera.com/live",
+    "kind": "News"
+  },
+  {
+    "name": "Euronews",
+    "region": "Europe · International news",
+    "url": "https://www.euronews.com/live",
+    "kind": "News"
+  },
+  {
+    "name": "TRT World",
+    "region": "Türkiye · International news",
+    "url": "https://www.trtworld.com/live",
+    "kind": "Public"
+  },
+  {
+    "name": "CGTN",
+    "region": "China · International news",
+    "url": "https://www.cgtn.com/tv",
+    "kind": "Public"
+  },
+  {
+    "name": "TVP World",
+    "region": "Poland · International news",
+    "url": "https://tvpworld.com/",
+    "kind": "Public"
+  },
+  {
+    "name": "Arirang",
+    "region": "South Korea · News & culture",
+    "url": "https://www.arirang.com/",
+    "kind": "Public"
+  },
+  {
+    "name": "ABC News Australia",
+    "region": "Australia · Live news",
+    "url": "https://www.abc.net.au/news/newschannel",
+    "kind": "Public"
+  },
+  {
+    "name": "CPAC",
+    "region": "Canada · Public affairs",
+    "url": "https://www.cpac.ca/",
+    "kind": "Public"
+  },
+  {
+    "name": "Canal Once",
+    "region": "Mexico · Education & culture",
+    "url": "https://canalonce.mx/",
+    "kind": "Public"
+  },
+  {
+    "name": "Canal Catorce",
+    "region": "Mexico · Public television",
+    "url": "https://www.canalcatorce.tv/",
+    "kind": "Public"
+  },
+  {
+    "name": "TV Brasil",
+    "region": "Brazil · Public television",
+    "url": "https://tvbrasil.ebc.com.br/",
+    "kind": "Public"
+  },
+  {
+    "name": "TV Cultura",
+    "region": "Brazil · Education & culture",
+    "url": "https://cultura.uol.com.br/aovivo/",
+    "kind": "Public"
+  },
+  {
+    "name": "TV Perú",
+    "region": "Peru · Public television",
+    "url": "https://www.tvperu.gob.pe/",
+    "kind": "Public"
+  },
+  {
+    "name": "Franceinfo",
+    "region": "France · Live news",
+    "url": "https://www.franceinfo.fr/en-direct/tv.html",
+    "kind": "Public"
+  },
+  {
+    "name": "Pluto TV",
+    "region": "Regional catalogs · Live channels & films",
+    "url": "https://pluto.tv/",
+    "kind": "Free with ads"
+  },
+  {
+    "name": "Plex",
+    "region": "Regional catalogs · Live channels & films",
+    "url": "https://watch.plex.tv/",
+    "kind": "Free with ads"
+  },
+  {
+    "name": "Xumo Play",
+    "region": "Supported regions · Live channels & films",
+    "url": "https://play.xumo.com/",
+    "kind": "Free with ads"
+  },
+  {
+    "name": "Tubi",
+    "region": "Supported regions · Films & series",
+    "url": "https://tubitv.com/",
+    "kind": "Free with ads"
+  }
+]

@@ -184,6 +184,7 @@ private val SECTIONS = listOf(
     Section("music", "Music", "♫"),
     Section("playing", "Now Playing", "◉"),
     Section("videos", "Videos", "▶"),
+    Section("tv", "World TV", "▣"),
     Section("editor", "Editor", "✂"),
     Section("books", "Books", "▤"),
     Section("comics", "Comics", "▧"),
@@ -192,7 +193,7 @@ private val SECTIONS = listOf(
     Section("services", "Services", "♪"),
     Section("settings", "Settings", "⚙"),
 )
-private val TABS = listOf("home", "music", "editor", "books", "comics", "photos")
+private val TABS = listOf("home", "music", "tv", "editor", "books", "comics", "photos")
 
 /**
  * SAF content URIs often end in an opaque document ID instead of a filename.
@@ -570,6 +571,7 @@ private fun MortimerApp(
                     "videos" -> VideosSection(library, content, onAddFiles = { addFiles("videos") }, onAddFolder = { addFolder("videos") }, onScanDevice = { deviceScanOpen = true },
                         onPlay = { item -> playVideo(item) },
                         onRemove = { item -> Covers.forget(context, item.uri); commit { list -> list.filter { it.uri != item.uri } } })
+                    "tv" -> WorldTvScreen(content, onStartTv = { player.pause() })
                     "editor" -> VideoStudioScreen(library, content, editorItem, editorPosition, onInitialConsumed = { editorItem = null }, onExit = { navigate("videos") }, onExportState = { busy, saving -> editorProcessing = busy; editorSaving = saving }, onPendingExport = { editorHasRender = it })
                     "books", "comics" -> ShelfSection(
                         kind = targetSection, library = library, modifier = content,
@@ -708,15 +710,18 @@ private fun Sidebar(section: String, modifier: Modifier, onPick: (String) -> Uni
 @Composable
 private fun TabBar(section: String, onPick: (String) -> Unit) {
     val c = LocalMortimerColors.current
+    val scroll = rememberScrollState()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    LaunchedEffect(section) { val index = TABS.indexOf(section); if (index >= 0) scroll.animateScrollTo(with(density) { ((index - 1).coerceAtLeast(0) * 76).dp.roundToPx() }) }
     Row(
-        Modifier.fillMaxWidth().padding(top = 6.dp).background(c.panel, RoundedCornerShape(18.dp)).navigationBarsPadding().padding(vertical = 4.dp),
+        Modifier.fillMaxWidth().padding(top = 6.dp).background(c.panel, RoundedCornerShape(18.dp)).navigationBarsPadding().horizontalScroll(scroll).padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceAround,
     ) {
         TABS.forEach { id ->
             val s = SECTIONS.first { it.id == id }
             val active = section == id
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                Modifier.width(76.dp).clip(RoundedCornerShape(14.dp))
                     .background(if (active) c.accent.copy(alpha = if (c.dark) 0.16f else 0.10f) else Color.Transparent)
                     .clickable { onPick(id) }.padding(vertical = 7.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -763,6 +768,7 @@ private fun HomeSection(library: List<LibraryItem>, modifier: Modifier, onGo: (S
                 }
             }
         }
+        HomeCard("▣", "World TV", "Free live channels, public broadcasters and guest services", "Watch") { onGo("tv") }
         if (reading.isNotEmpty()) {
             SectionLabel("Continue reading")
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 10.dp)) {

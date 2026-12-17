@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTvCatalog, filterTv, parseM3u, preferredTvSignal, tvUrl } from '../src/tvModel.ts';
+import { buildTvCatalog, filterTv, parseM3u, preferredTvSignal, sortTvChannels, tvCountryFlag, tvUrl } from '../src/tvModel.ts';
 import { tvServices } from '../src/tvServices.ts';
 
 const channel = (id, fields={}) => ({ id, name:id, country:'MX', categories:['news'], is_nsfw:false, ...fields });
@@ -61,4 +61,20 @@ test('Official free services use unique HTTPS destinations without account param
   assert.ok(tvServices.length>=20); assert.equal(new Set(tvServices.map(s=>s.name)).size,tvServices.length);
   for (const s of tvServices) { assert.equal(tvUrl(s.url),s.url); assert.equal(new URL(s.url).search,''); }
   assert.ok(!tvServices.some(s=>/Netflix|Disney|Prime Video/.test(s.name)));
+});
+test('TV search matches readable country and language names in addition to channel titles', () => {
+  const catalog=buildTvCatalog(data());
+  assert.equal(filterTv(catalog.channels,'mexico spanish','','','',undefined,catalog).length,1);
+  assert.equal(filterTv(catalog.channels,'japanese','','','',undefined,catalog).length,0);
+});
+test('TV ordering prioritizes exact titles and supports favorites, recent channels and countries without mutation', () => {
+  const channels=[{id:'a',name:'News 10',country:'MX'},{id:'b',name:'News',country:'AR'},{id:'c',name:'News 2',country:'JP'}];
+  assert.equal(sortTvChannels(channels,'featured',new Set(['a']),[],'News')[0].id,'b');
+  assert.deepEqual(sortTvChannels(channels,'name',new Set(),[],'').map(c=>c.id),['b','c','a']);
+  assert.equal(sortTvChannels(channels,'featured',new Set(['c']),['a'],'')[0].id,'c');
+  assert.equal(sortTvChannels(channels,'country',new Set(),[],'',{MX:'Mexico',AR:'Argentina',JP:'Japan'})[0].id,'b');
+  assert.equal(channels[0].id,'a');
+});
+test('TV country markers reject invalid codes without producing broken emoji', () => {
+  assert.equal(tvCountryFlag('MX'),'🇲🇽'); assert.equal(tvCountryFlag('bad'),'◎'); assert.equal(tvCountryFlag(''),'◎');
 });
