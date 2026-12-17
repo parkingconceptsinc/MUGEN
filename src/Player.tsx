@@ -1,7 +1,7 @@
 import { sanitizeAudioLabEq } from "./audioLabModel";
 import { decodeSubtitles, parseSubtitles, serializeSubtitles, validateSync, type SubtitleCue } from "./subtitles";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type InputHTMLAttributes } from "react";
-import { BookOpen, Clapperboard, Disc3, Download, FilePlus, FolderOpen, House, Search, Library as LibraryIcon, ListMusic, Settings as SettingsIcon, SlidersHorizontal, type LucideIcon, Images } from "lucide-react";
+import { BookOpen, Clapperboard, Disc3, Download, FilePlus, FolderOpen, House, Search, Tv, Library as LibraryIcon, ListMusic, Settings as SettingsIcon, SlidersHorizontal, type LucideIcon, Images } from "lucide-react";
 import { applyAudio, attachElement, connectAudioLabNode, EQ_PRESETS, getAudioLabSettings, initEngine, resumeEngine, subscribeAudioLab } from "./audioEngine";
 import { decodeAudioTrack, type DecodedAudio } from "./codecAudioDecoder";
 import { PlayerContext, ProgressContext, type Actions, type MenuTarget, type PlayerState, type SleepState } from "./context";
@@ -23,6 +23,7 @@ import { NowPlaying } from "./screens/NowPlaying";
 import { Queue } from "./screens/Queue";
 const Studio = lazy(() => import("./screens/Studio").then((m) => ({ default: m.Studio })));
 const AudioLab = lazy(() => import("./screens/AudioLab").then((m) => ({ default: m.AudioLab })));
+const Television = lazy(() => import("./screens/Television").then((m) => ({ default: m.Television })));
 import { Settings } from "./screens/Settings";
 import { Videos } from "./screens/Videos";
 import { Comics } from "./screens/Comics";
@@ -40,6 +41,7 @@ const NAV: Array<[Screen, string, string, LucideIcon, boolean]> = [
   ["home", "Home", "Home", House, true],
   ["library", "Music", "Music", LibraryIcon, true],
   ["videos", "Videos", "Videos", Clapperboard, true],
+  ["tv", "World TV", "TV", Tv, true],
   ["books", "Books", "Books", BookOpen, true],
   ["comics", "Comics", "Comics", BookOpen, true],
   ["photos", "Photos", "Photos", Images, false],
@@ -1795,7 +1797,7 @@ export function Player() {
         if (reader || menu) return;
         event.preventDefault(); setSearchOpen(open => !open); return;
       }
-      if (screen === "studio" || screen === "eq") return;
+      if (screen === "studio" || screen === "eq" || screen === "tv") return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.defaultPrevented || target?.closest('[role="dialog"], [role="alertdialog"]')) return;
       if (target?.closest("input, textarea, select, [contenteditable]")) return;
@@ -1901,6 +1903,7 @@ export function Player() {
 
           <main className="main" onTouchStart={handleSwipeStart} onTouchEnd={handleSwipeEnd} onTouchCancel={() => { swipeStart.current = null; }} onAnimationEnd={(event) => { if ((event.target as HTMLElement).classList.contains("screen")) setSwipeDirection(null); }}>
             {screen === "home" && <Home />}
+            {screen === "tv" && <Suspense fallback={<section className="screen" role="status">Loading World TV…</section>}><Television /></Suspense>}
             <Library active={screen === "library"} />
             <NowPlaying active={screen === "player"} />
             {screen === "videos" && <Videos />}

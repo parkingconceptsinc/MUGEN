@@ -36,6 +36,7 @@ export const destinations: Array<{ screen: Screen; label: string; detail: string
   { screen: "home", label: "Home", detail: "Continue and discover" },
   { screen: "library", label: "Music", detail: "Songs, artists and albums" },
   { screen: "videos", label: "Videos", detail: "Your local cinema" },
+  { screen: "tv", label: "World TV", detail: "Free live channels, public broadcasters and services without sign-in" },
   { screen: "books", label: "Books", detail: "Pick up your next chapter" },
   { screen: "comics", label: "Comics", detail: "Stories in every frame" },
   { screen: "photos", label: "Photos", detail: "Albums and moments" },

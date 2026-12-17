@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { ArrowUpRight, BookOpen, Clapperboard, FilePlus, FolderOpen, Headphones, Images, ListMusic, Play, Search, Shuffle, SlidersHorizontal } from "lucide-react";
+import { ArrowUpRight, BookOpen, Clapperboard, FilePlus, FolderOpen, Headphones, Images, ListMusic, Play, Search, Shuffle, SlidersHorizontal, Tv } from "lucide-react";
 import { Art, ScreenHeader } from "../components";
 import { usePlayer } from "../context";
 import { readingFraction, resumableVideos } from "../discovery";
@@ -75,6 +75,7 @@ export function Home() {
         <Art src={item.cover} seed={item.title} icon={item.media ? Headphones : BookOpen} /><b>{item.title}</b><small>{item.media ? ("kind" in item && item.kind === "video" ? "Video" : "Music") : "format" in item ? item.format.toUpperCase() : "Book"}</small>
       </button>)}</div></>}
     <div className="hubQuickLinks">
+      <button onClick={() => actions.goTo("tv")}><Tv size={20} /><span>World TV<small>Free live channels & public services</small></span><ArrowUpRight size={17} /></button>
       <button onClick={() => actions.goTo("photos")}><Images size={20} /><span>Photos<small>Your moments, together</small></span><ArrowUpRight size={17} /></button>
       <button onClick={() => actions.goTo("queue")}><ListMusic size={20} /><span>Up next<small>{p.queue.length} tracks in your queue</small></span><ArrowUpRight size={17} /></button>
       <button onClick={() => actions.goTo("studio")}><Clapperboard size={20} /><span>Studio<small>Edit your next film</small></span><ArrowUpRight size={17} /></button>
