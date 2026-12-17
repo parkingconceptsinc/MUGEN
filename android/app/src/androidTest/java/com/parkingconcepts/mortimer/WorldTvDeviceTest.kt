@@ -28,7 +28,7 @@ class WorldTvDeviceTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation(); val context = instrumentation.targetContext
         require(context.packageName.endsWith(".preview")) { "Run this device check with -PdevicePreview=true." }
         val originalLibrary = LibraryStore.load(context)
-        val catalog = withTimeout(90_000) { WorldTvStore.download() }
+        val catalog = withTimeout(90_000) { WorldTvStore.download(context) }
         assertTrue("Worldwide directory did not load", catalog.channels.size > 1000)
         assertTrue(catalog.channels.map { it.country }.distinct().size > 100)
         WorldTvStore.save(context, catalog); assertEquals(catalog, WorldTvStore.load(context))

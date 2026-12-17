@@ -42,6 +42,7 @@ import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 
 @UnstableApi
 class WorldTvActivity : ComponentActivity() {
@@ -69,19 +70,30 @@ class WorldTvActivity : ComponentActivity() {
         var controls by remember { mutableStateOf(true) }; var error by remember { mutableStateOf("") }; var status by remember { mutableStateOf("Connecting…") }
         var view by remember { mutableStateOf<PlayerView?>(null) }; var chooser by remember { mutableStateOf("") }; var quality by remember { mutableStateOf("Auto") }; var muted by remember { mutableStateOf(true) }
         var tracks by remember { mutableStateOf(Tracks.EMPTY) }
+        val language = intent.getStringExtra("language").orEmpty()
+        val attempted = remember { mutableSetOf<Int>() }
+        val activeMediaId = rememberUpdatedState("world-tv:${channel.id}:$selected")
+        var automatic by remember { mutableStateOf(true) }
+        val alternate = rememberUpdatedState<() -> Boolean>({
+            val next = if (automatic && attempted.size < 3) channel.nextSignal(selected, attempted, language) else -1
+            if (next >= 0) { status = "Trying signal ${next + 1} in the same language…"; selected = next; true } else false
+        })
         val pip = pipMode.value
         LaunchedEffect(selected) {
+            attempted += selected
             error = ""; status = "Connecting…"; quality = "Auto"
             player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_VIDEO).build()
             val url = channel.signals[selected].url
             val mime = if (Uri.parse(url).path.orEmpty().endsWith(".mp4", true)) MimeTypes.VIDEO_MP4 else if (Uri.parse(url).path.orEmpty().endsWith(".webm", true)) MimeTypes.VIDEO_WEBM else MimeTypes.APPLICATION_M3U8
-            player.setMediaItem(MediaItem.Builder().setUri(url).setMimeType(mime).setMediaId("world-tv:${channel.id}").build()); player.prepare(); player.play()
+            player.setMediaItem(MediaItem.Builder().setUri(url).setMimeType(mime).setMediaId("world-tv:${channel.id}:$selected").build()); player.prepare(); player.play()
+            delay(25_000)
+            if (player.playWhenReady && player.playbackState == Player.STATE_BUFFERING && !alternate.value()) error = "This signal is taking too long. Try another signal or Retry."
         }
         DisposableEffect(player) {
             val listener = object : Player.Listener {
                 override fun onTracksChanged(value: Tracks) { tracks = value }
                 override fun onPlaybackStateChanged(state: Int) { status = when (state) { Player.STATE_BUFFERING -> "Buffering…"; Player.STATE_READY -> "Live"; Player.STATE_ENDED -> "Signal ended"; else -> "Connecting…" } }
-                override fun onPlayerError(failure: PlaybackException) { error = "This signal is unavailable here. Try another signal, Retry, or the official site. Regional or broadcaster restrictions may apply." }
+                override fun onPlayerError(failure: PlaybackException) { if (player.currentMediaItem?.mediaId == activeMediaId.value && player.playerError === failure && !alternate.value()) error = "This signal is unavailable here. Try another signal, Retry, or the official site. Regional or broadcaster restrictions may apply." }
             }
             player.addListener(listener)
             onDispose { player.removeListener(listener); player.release(); if (livePlayer === player) livePlayer = null }
@@ -97,6 +109,7 @@ class WorldTvActivity : ComponentActivity() {
                     TextButton(onClick = { finish() }) { Text("Close") }
                     TextButton(onClick = { chooser = "Signal" }) { Text("Signals (${channel.signals.size})") }
                     TextButton(onClick = { chooser = "Quality" }) { Text("Quality · $quality") }
+                    TextButton(onClick = { automatic = !automatic }) { Text(if (automatic) "Auto fallback on" else "Auto fallback off") }
                     TextButton(onClick = { player.seekToDefaultPosition(); player.play(); view?.showController() }) { Text("Go live") }
                     TextButton(onClick = { muted = !muted; player.volume = if (muted) 0f else 1f; view?.showController() }) { Text(if (muted) "Turn sound on" else "Mute") }
                     if (packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) TextButton(onClick = { runCatching { enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()) } }) { Text("Picture in picture") }
@@ -104,9 +117,9 @@ class WorldTvActivity : ComponentActivity() {
                 }
                 Text("$status · ${channel.signals[selected].name} · ${channel.signals[selected].quality}", color = Color.LightGray, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
             }
-            if (error.isNotBlank() && !pip) Surface(Modifier.align(Alignment.Center).padding(24.dp), shape = MaterialTheme.shapes.large) { Column(Modifier.padding(20.dp)) { Text(error); Row { TextButton(onClick = { error = ""; player.prepare(); player.play() }) { Text("Retry") }; TextButton(onClick = { chooser = "Signal" }) { Text("Change signal") }; TextButton(onClick = { finish() }) { Text("Close") } } } }
+            if (error.isNotBlank() && !pip) Surface(Modifier.align(Alignment.Center).padding(24.dp), shape = MaterialTheme.shapes.large) { Column(Modifier.padding(20.dp)) { Text(error); Row { TextButton(onClick = { error = ""; attempted.clear(); attempted += selected; player.prepare(); player.play() }) { Text("Retry") }; TextButton(onClick = { chooser = "Signal" }) { Text("Change signal") }; TextButton(onClick = { finish() }) { Text("Close") } } } }
         }
-        if (chooser == "Signal") TvChoiceDialog("Signal", channel.signals.mapIndexed { i, s -> i.toString() to "${s.name} · ${s.quality}${if (s.labels.isNotEmpty()) " · ${s.labels.joinToString()}" else ""}" }, onDismiss = { chooser = "" }) { selected = it.toInt(); chooser = "" }
+        if (chooser == "Signal") TvChoiceDialog("Signal", channel.signals.mapIndexed { i, s -> i.toString() to "${s.name} · ${s.quality}${if (recentTvSample(s.checkedAt)) " · Sample checked" else ""}${if (s.labels.isNotEmpty()) " · ${s.labels.joinToString()}" else ""}" }, onDismiss = { chooser = "" }) { attempted.clear(); selected = it.toInt(); chooser = "" }
         if (chooser == "Quality") {
             val videoTracks = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }.flatMap { group -> (0 until group.length).filter { group.isTrackSupported(it) }.map { group to it } }
             val choices = listOf("auto" to "Auto") + videoTracks.mapIndexed { i, pair -> i.toString() to pair.first.getTrackFormat(pair.second).let { if (it.height > 0) "${it.height}p" else "${it.bitrate / 1000} kbps" } }

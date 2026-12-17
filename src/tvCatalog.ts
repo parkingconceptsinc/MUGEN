@@ -1,4 +1,7 @@
 import { buildTvCatalog, type TvCatalog, type TvSource } from "./tvModel";
+import additional from "../shared/tv/additional-streams.json";
+import checks from "../shared/tv/checked-signals.json";
+export const tvSourceRevision = Math.max(0, ...additional.map(s => Date.parse(s.checkedAt) || 0), Date.parse(checks.checkedAt) || 0);
 const API = "https://iptv-org.github.io/api/";
 function database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -45,5 +48,8 @@ export async function fetchTvText(url: string, signal: AbortSignal, maxBytes: nu
 export async function downloadTvCatalog(signal: AbortSignal) {
   const keys = ["channels", "feeds", "streams", "countries", "languages", "categories", "blocklist"];
   const entries = await Promise.all(keys.map(async key => [key, JSON.parse(await fetchTvText(`${API}${key}.json`, signal, 12 * 1024 * 1024))]));
-  return buildTvCatalog(Object.fromEntries(entries));
+  const data = Object.fromEntries(entries);
+  data.streams = [...data.streams, ...additional];
+  data.checks = [...checks.signals, ...additional.map(s => ({ url: s.url, checkedAt: s.checkedAt, cors: s.browserCors }))];
+  return buildTvCatalog(data);
 }

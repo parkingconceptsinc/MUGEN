@@ -1,4 +1,4 @@
-# MUGEN PWA 0.18.0
+# MUGEN PWA 0.18.1
 
 MUGEN is a local media library for music, videos, books, comics and photos, with a World TV section for public internet television. The web interface is in English. PWA, Android and TV version metadata comes from `shared/release.json`; this release preserves their existing publication pipeline.
 
@@ -32,7 +32,7 @@ For an already installed 0.5.24 app, the old shell may need to be closed and reo
 
 ## Validation
 
-The added tests cover cross-collection search, accent matching, ranking, result bounds, unfinished-video selection, reading fractions, complete and failed worker installs, explicit activation, cache consistency, old-client assets, safe cache cleanup and bypass of range/external/arbitrary requests. TV tests cover feed-language selection, blocklist/adult/closed channels, unsafe URLs, bounded M3U imports, filtering, atomic storage failures, download limits and cancellation. The existing shared validation workflow runs the complete 108-test JavaScript suite before building the PWA, TV project and Android app, including Android unit tests and lint.
+The added tests cover cross-collection search, accent matching, ranking, result bounds, unfinished-video selection, reading fractions, complete and failed worker installs, explicit activation, cache consistency, old-client assets, safe cache cleanup and bypass of range/external/arbitrary requests. TV tests cover feed-language selection, blocklist/adult/closed channels, unsafe URLs, bounded M3U imports, filtering, atomic storage failures, download limits and cancellation. The existing shared validation workflow runs the complete 116-test JavaScript suite before building the PWA, TV project and Android app, including Android unit tests and lint.
 
 Browser checks use synthetic silent WAV/MP4, a text document and a four-page CBZ on a local origin. They cover import, search and keyboard navigation, resume from 12 seconds, reading resumption at a saved fraction, responsive layouts, theme switching, the update action and library retention. No personal media is required for these checks.
 
@@ -53,3 +53,8 @@ Android uses native Media3 HLS with a separate fullscreen activity, native quali
 Platform differences remain explicit: Android can scan device storage with permission and use native codecs; the PWA requires file/folder selection and browser-supported codecs. Browser playlist URLs require CORS; native Android HTTPS imports do not. Favorites and libraries are local to each installation; this release does not introduce cloud account synchronization. Existing Studio portable bundles and supported Audio Lab preset interchange remain available.
 
 An isolated `devicePreview` test on a Galaxy Tab S8 Ultra running Android 16 downloaded and persisted the real worldwide catalog and decoded a Spanish France 24 HLS frame with muted audio, while asserting the local library remained unchanged. It runs with `gradle connectedDebugAndroidTest -PdevicePreview=true -Pandroid.testInstrumentationRunnerArguments.class=com.parkingconcepts.mortimer.WorldTvDeviceTest`.
+
+
+## IPTV connection audit (0.18.1)
+
+The [connection audit](docs/IPTV_CONNECTION_AUDIT_0.18.1.md) covers all 12,553 distinct catalog signals and 304 additional candidates. It adds 79 responding supplemental signals, gives recent sample checks a 72-hour lifetime, refreshes older cached directories without discarding them, and tries at most three same-language signals before requiring manual selection. The Recently checked filter refers to a bounded network sample, not guaranteed full playback in every region.

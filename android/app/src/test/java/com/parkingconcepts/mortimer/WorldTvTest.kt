@@ -63,4 +63,22 @@ class WorldTvTest {
     @Test fun networkEntryRejectsAnUnsafeSourceBeforeOpeningAConnection() = runBlocking {
         try { WorldTvStore.downloadText("http://tv.example/list.m3u", 100); fail("Expected unsafe URL rejection") } catch (_: IllegalArgumentException) { }
     }
+    @Test fun recentSamplePriorityRespectsLanguageAndExpiresWithoutRemovingSignals() {
+        val now = System.currentTimeMillis()
+        val channel = TvChannel("tv", "TV", signals = listOf(TvSignal("https://tv.example/0", "Default", languages = listOf("spa")), TvSignal("https://tv.example/1", "English", languages = listOf("eng"), checkedAt = now), TvSignal("https://tv.example/2", "Spanish", languages = listOf("spa"), checkedAt = now)))
+        assertEquals(2, channel.preferred("spa")); assertEquals(1, channel.preferred("eng"))
+        assertFalse(recentTvSample(now - 73 * 3600_000)); assertFalse(recentTvSample(now + 600_000))
+        val old = channel.copy(signals = channel.signals.map { it.copy(checkedAt = now - 73 * 3600_000) })
+        assertEquals(0, old.preferred("spa")); assertEquals(3, old.signals.size)
+    }
+    @Test fun alternativesDoNotRepeatOrChangeLanguageAndStopAfterThreeAttempts() {
+        val channel = TvChannel("tv", "TV", signals = List(5) { TvSignal("https://tv.example/$it", "$it", languages = if (it == 1) listOf("eng") else listOf("spa")) })
+        assertEquals(2, channel.nextSignal(0, setOf(0), "spa")); assertEquals(-1, channel.nextSignal(1, setOf(1), "spa")); assertEquals(-1, channel.nextSignal(0, setOf(0, 2, 3), "spa"))
+        assertEquals(-1, channel.copy(signals = channel.signals.map { it.copy(languages = emptyList()) }).nextSignal(0, setOf(0), ""))
+    }
+    @Test fun futureAuditEvidenceDoesNotMarkAnUnverifiedStreamAsChecked() {
+        val now = System.currentTimeMillis()
+        val checked = JSONArray().put(JSONObject().put("url", "https://tv.example/live.m3u8").put("checkedAt", java.time.Instant.ofEpochMilli(now + 3600_000).toString()))
+        assertEquals(0L, buildTvDirectory(data() + ("checks" to checked), now).channels.single().signals.single().checkedAt)
+    }
 }

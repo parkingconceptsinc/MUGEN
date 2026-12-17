@@ -1,4 +1,4 @@
-export type TvStream = { url: string; quality: string; labels: string[]; name?: string; languages?: string[] };
+export type TvStream = { url: string; quality: string; labels: string[]; name?: string; languages?: string[]; checkedAt?: number };
 export type TvChannel = { id: string; name: string; country: string; languages: string[]; categories: string[]; website: string; streams: TvStream[]; source?: string };
 export type TvCatalog = { schema: 2; channels: TvChannel[]; countries: Record<string, string>; languages: Record<string, string>; categories: Record<string, string>; updatedAt: number };
 export type TvSource = { id: string; name: string; channels: TvChannel[] };
@@ -32,12 +32,17 @@ export function buildTvCatalog(data: Record<string, unknown>, now = Date.now()):
     if (c) c.languages = [...new Set([...c.languages, ...strings(r.languages)])];
     feeds.set(`${str(r.channel)}/${str(r.id)}`, { name: str(r.name), languages: strings(r.languages) });
   }
+  const checked = new Map<string, number>();
+  for (const r of (data.checks ? rows(data.checks) : [])) {
+    const at = Date.parse(str(r.checkedAt));
+    if (r.cors !== false && Number.isFinite(at) && at <= now + 300_000 && now - at < 72 * 3600_000) checked.set(str(r.url), at);
+  }
   for (const r of rows(data.streams)) {
     const c = channels.get(str(r.channel)), url = tvUrl(r.url);
     // Requests requiring custom credentials/headers cannot play in a normal browser.
     if (!c || !url || r.referrer || r.user_agent || c.streams.some(s => s.url === url) || c.streams.length >= 128) continue;
     const feed = feeds.get(`${c.id}/${str(r.feed)}`);
-    c.streams.push({ url, quality: str(r.quality) || "Auto", labels: strings(r.labels), name: str(r.title) || feed?.name || c.name, languages: feed?.languages || c.languages });
+    c.streams.push({ url, quality: str(r.quality) || "Auto", labels: strings(r.labels), name: str(r.title) || feed?.name || c.name, languages: feed?.languages || c.languages, ...(checked.has(url) ? { checkedAt: checked.get(url) } : {}) });
   }
   const names = (key: string, id: string) => Object.fromEntries(rows(data[key]).map(r => [str(r[id]), str(r.name)]).filter(([a, b]) => a && b));
   const playable = [...channels.values()].filter(c => c.streams.length).sort((a, b) => a.name.localeCompare(b.name));
@@ -46,8 +51,19 @@ export function buildTvCatalog(data: Record<string, unknown>, now = Date.now()):
   return { schema: 2, channels: playable, countries: names("countries", "code"), languages: names("languages", "code"), categories: names("categories", "id"), updatedAt: now };
 }
 export function preferredTvSignal(channel: TvChannel, language: string) {
-  const index = channel.streams.findIndex(s => s.languages?.includes(language));
-  return index >= 0 ? index : 0;
+  const matches = channel.streams.map((s, index) => ({ s, index })).filter(({ s }) => s.languages?.includes(language));
+  const candidates = matches.length ? matches : channel.streams.map((s, index) => ({ s, index }));
+  return candidates.find(({ s }) => recentTvCheck(s.checkedAt))?.index ?? candidates[0]?.index ?? 0;
+}
+export const recentTvCheck = (at?: number, now = Date.now()) => !!at && Number.isFinite(at) && at <= now + 300_000 && now - at < 72 * 3600_000;
+export function nextTvSignal(channel: TvChannel, current: number, tried: Set<number>, language: string) {
+  if (tried.size >= 3) return -1;
+  // A fallback must not silently change the language the viewer selected.
+  const selectedLanguages = channel.streams[current]?.languages ?? [];
+  const wanted = language && selectedLanguages.includes(language) ? [language] : selectedLanguages;
+  if (!wanted.length) return -1;
+  const candidates = channel.streams.map((s, index) => ({ s, index })).filter(({ s, index }) => index !== current && !tried.has(index) && (!wanted.length || s.languages?.some(l => wanted.includes(l))));
+  return candidates.find(({ s }) => recentTvCheck(s.checkedAt))?.index ?? candidates[0]?.index ?? -1;
 }
 export function parseM3u(text: string, sourceId: string, base?: string): TvChannel[] {
   if (new TextEncoder().encode(text).length > 2 * 1024 * 1024) throw new Error("Playlist is larger than 2 MB.");
