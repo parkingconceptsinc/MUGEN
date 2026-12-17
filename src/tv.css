@@ -43,6 +43,7 @@
 .tvVideo video { width: 100%; height: 100%; object-fit: contain; }
 .tvVideo:fullscreen { border-radius: 0; max-height: none; width: 100%; height: 100%; aspect-ratio: auto; }
 .tvVideo.tvTheatre { position: fixed; inset: 0; z-index: 10000; width: 100vw; height: 100dvh; max-height: none; border-radius: 0; aspect-ratio: auto; }
+.tvScreen:has(.tvTheatre) { transform: none !important; animation: none !important; overflow: visible; }
 .tvExitFullscreen { position: absolute; top: max(16px,env(safe-area-inset-top)); right: max(16px,env(safe-area-inset-right)); color: #fff; background: #0009; }
 .tvPlaybackTools { margin: 12px 0; }
 .tvPlaybackTools > span { margin-right: auto; color: var(--muted); font-size: 12px; }

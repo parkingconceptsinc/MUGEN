@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSearchIndex, normalizeSearch, readingFraction, resumableVideos, searchLibrary } from '../src/discovery.ts';
+import { createSearchIndex, normalizeSearch, readingFraction, readingState, resumableVideos, searchLibrary } from '../src/discovery.ts';
 
 const track = (id, fields = {}) => ({ id, title:id, name:id+'.wav', artist:'', album:'', genre:'', path:id+'.wav', kind:'audio', addedAt:0, ...fields });
 const book = (id, fields = {}) => ({ id, title:id, name:id+'.epub', path:id+'.epub', shelf:'books', format:'epub', ...fields });
@@ -32,4 +32,9 @@ test('reading progress respects EPUB synthetic locations, completion and malform
   assert.equal(readingFraction({page:NaN,pages:12}),0);
   assert.equal(readingFraction({page:1,pages:1}),0);
   assert.equal(readingFraction(undefined),0);
+});
+test('reading filters classify malformed progress safely and preserve single-page completion', () => {
+  assert.equal(readingState({page:NaN,pages:10}),'unread'); assert.equal(readingState({page:0,pages:0}),'unread');
+  assert.equal(readingState({page:0,pages:1}),'finished'); assert.equal(readingState({page:5,pages:10}),'reading');
+  assert.equal(readingState({page:99,pages:10}),'finished'); assert.equal(readingState(undefined),'unread');
 });

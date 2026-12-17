@@ -53,15 +53,17 @@ internal fun tvCountryMarker(code: String) = if (code.matches(Regex("[A-Z]{2}"))
 internal fun buildTvDirectory(data: Map<String, JSONArray>, now: Long = System.currentTimeMillis()): TvDirectory {
     fun rows(key: String) = tvObjects(requireNotNull(data[key]) { "Missing TV metadata: $key" })
     val blocked = rows("blocklist").map { it.optString("channel") }.toSet()
-    val feeds = rows("feeds").associateBy { "${it.optString("channel")}/${it.optString("id")}" }
+    val feedRows = rows("feeds")
+    val feeds = feedRows.associateBy { "${it.optString("channel")}/${it.optString("id")}" }
+    val channelLanguages = feedRows.groupBy { it.optString("channel") }.mapValues { entry -> entry.value.flatMap { tvStrings(it.optJSONArray("languages")) }.distinct() }
     val rawSignals = rows("streams").groupBy { it.optString("channel") }
-    val channels = rows("channels").mapNotNull { row ->
+    val channels = rows("channels").associateBy { it.optString("id") }.values.mapNotNull { row ->
         val id = row.optString("id"); val name = row.optString("name")
         if (id.isBlank() || name.isBlank() || row.opt("is_nsfw") != false || !row.isNull("closed") || id in blocked) return@mapNotNull null
         val signals = rawSignals[id].orEmpty().mapNotNull { s ->
             val url = safeTvUrl(s.optString("url")); val feed = feeds["$id/${s.optString("feed")}"]
             if (url.isBlank() || (!s.isNull("referrer") && s.optString("referrer").isNotBlank()) || (!s.isNull("user_agent") && s.optString("user_agent").isNotBlank())) null
-            else TvSignal(url, s.optString("title").ifBlank { feed?.optString("name") ?: name }, s.optString("quality").ifBlank { "Auto" }, tvStrings(feed?.optJSONArray("languages")), tvStrings(s.optJSONArray("labels")))
+            else TvSignal(url, s.optString("title").ifBlank { feed?.optString("name") ?: name }, s.optString("quality").ifBlank { "Auto" }, if (feed != null) tvStrings(feed.optJSONArray("languages")) else channelLanguages[id].orEmpty(), tvStrings(s.optJSONArray("labels")))
         }.distinctBy { it.url }.take(128)
         if (signals.isEmpty()) null else TvChannel(id, name, row.optString("country"), signals.flatMap { it.languages }.distinct(), tvStrings(row.optJSONArray("categories")), safeTvUrl(row.optString("website")), signals)
     }.sortedBy { tvSearch(it.name) }
@@ -86,7 +88,7 @@ internal fun parseTvPlaylist(text: String, source: String, base: String? = null)
         var quoted = false; var comma = -1
         for (i in info.indices) { if (info[i] == '"') quoted = !quoted; if (info[i] == ',' && !quoted) { comma = i; break } }
         val name = (if (comma >= 0) info.substring(comma + 1).trim() else attrs["tvg-name"]).orEmpty().ifBlank { "Channel ${result.size + 1}" }.take(200)
-        result += TvChannel("$source:${result.size}", name, attrs["tvg-country"].orEmpty().uppercase(java.util.Locale.ROOT), categories = listOfNotNull(attrs["group-title"]?.take(100)), signals = listOf(TvSignal(url, name)), source = source)
+        result += TvChannel("$source:${result.size}", name, attrs["tvg-country"].orEmpty().uppercase(java.util.Locale.ROOT), categories = listOfNotNull(attrs["group-title"]?.take(100)?.takeIf { it.isNotBlank() }), signals = listOf(TvSignal(url, name)), source = source)
         info = ""; seen += url
         if (result.size >= 5000) break
     }

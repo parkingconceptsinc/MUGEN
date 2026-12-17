@@ -51,6 +51,8 @@ try {
   await page.getByRole('button',{name:'TV fullscreen',exact:true}).click();
   await page.getByRole('button',{name:'Exit TV fullscreen',exact:true}).waitFor();
   assert.equal(await page.locator('.tvVideo video').evaluate(el=>el.controls),true);
+  const expandedBox=await page.locator('.tvVideo').boundingBox();
+  assert.ok(expandedBox && expandedBox.y>=-1 && expandedBox.x>=-1 && expandedBox.width>=1270 && expandedBox.height>=890,'Expanded player must fill the viewport without being clipped by screen animation');
   await page.getByRole('button',{name:'Exit TV fullscreen',exact:true}).click();
   await page.getByRole('button',{name:'Retry',exact:true}).click();
   await page.getByText('Live',{exact:true}).waitFor();
