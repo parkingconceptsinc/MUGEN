@@ -27,6 +27,7 @@ import java.util.Locale
 import java.util.UUID
 
 @Composable
+@androidx.media3.common.util.UnstableApi
 internal fun WorldTvScreen(modifier: Modifier = Modifier, onStartTv: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val c = LocalMortimerColors.current; val scope = rememberCoroutineScope()
@@ -35,10 +36,12 @@ internal fun WorldTvScreen(modifier: Modifier = Modifier, onStartTv: () -> Unit)
     var services by remember { mutableStateOf(emptyList<TvGuestService>()) }
     var busy by remember { mutableStateOf(false) }; var ready by remember { mutableStateOf(false) }; var error by remember { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }; var country by rememberSaveable { mutableStateOf("") }; var language by rememberSaveable { mutableStateOf("") }; var category by rememberSaveable { mutableStateOf("") }
-    var view by rememberSaveable { mutableStateOf("channels") }; var favoritesOnly by rememberSaveable { mutableStateOf(false) }; var limit by remember { mutableIntStateOf(60) }
+    var view by rememberSaveable { mutableStateOf("channels") }; var favoritesOnly by rememberSaveable { mutableStateOf(false) }; var page by remember { mutableIntStateOf(0) }
     var favorites by remember { mutableStateOf(prefs.getStringSet("favorites", emptySet()).orEmpty().toSet()) }; var pins by remember { mutableStateOf(prefs.getStringSet("services", emptySet()).orEmpty().toSet()) }
     var chooser by remember { mutableStateOf("") }; var playlistUrl by rememberSaveable { mutableStateOf("") }; var saving by remember { mutableStateOf(false) }
     var sort by rememberSaveable { mutableStateOf("Favorites first") }
+    var layout by rememberSaveable { mutableStateOf(prefs.getString("layout", "Grid") ?: "Grid") }
+    var recent by remember { mutableStateOf(tvStrings(runCatching { org.json.JSONArray(prefs.getString("recent", "[]")) }.getOrNull())) }
     suspend fun refresh() {
         if (busy) return
         busy = true; error = null
@@ -87,16 +90,20 @@ internal fun WorldTvScreen(modifier: Modifier = Modifier, onStartTv: () -> Unit)
             "Language" to channels.flatMap { it.languages }.distinct().map { it to (catalog?.languages?.get(it) ?: it) }.sortedBy { it.second },
             "Category" to channels.flatMap { it.categories }.distinct().map { it to (catalog?.categories?.get(it) ?: it) }.sortedBy { it.second })
     }
-    val results = remember(channels, query, country, language, category, favoritesOnly, favorites, sort) {
-        val found = filterTvChannels(channels, query, country, language, category, favorites.takeIf { favoritesOnly })
-        when (sort) { "Country" -> found.sortedWith(compareBy<TvChannel> { catalog?.countries?.get(it.country) ?: it.country }.thenBy { tvSearch(it.name) }); "A–Z" -> found.sortedBy { tvSearch(it.name) }; else -> found.sortedWith(compareByDescending<TvChannel> { it.id in favorites }.thenBy { tvSearch(it.name) }) }
+    val results = remember(channels, query, country, language, category, favoritesOnly, favorites, sort, recent) {
+        val found = filterTvChannels(channels, query, country, language, category, favorites.takeIf { favoritesOnly }, catalog)
+        fun rank(channel: TvChannel) = if (query.isBlank()) 0 else if (tvSearch(channel.name) == tvSearch(query)) 0 else if (tvSearch(channel.name).startsWith(tvSearch(query))) 1 else 2
+        val primary = compareBy<TvChannel> { rank(it) }
+        when (sort) { "Country" -> found.sortedWith(primary.thenBy { catalog?.countries?.get(it.country) ?: it.country }.thenBy { tvSearch(it.name) }); "A–Z" -> found.sortedWith(primary.thenBy { tvSearch(it.name) }); else -> found.sortedWith(primary.thenByDescending { it.id in favorites }.thenBy { recent.indexOf(it.id).takeIf { i -> i >= 0 } ?: 100 }.thenBy { tvSearch(it.name) }) }
     }
-    LaunchedEffect(query, country, language, category, favoritesOnly, sort) { limit = 60 }
+    LaunchedEffect(query, country, language, category, favoritesOnly, sort) { page = 0 }
+    val currentPage = page.coerceAtMost(((results.size - 1).coerceAtLeast(0)) / 60)
     fun external(url: String) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.onFailure { error = "No browser is available to open the official service." } }
     fun watch(channel: TvChannel) { scope.launch {
         try {
             val token = withContext(Dispatchers.IO) { WorldTvStore.stage(context, channel) }
-            onStartTv(); context.startActivity(Intent(context, WorldTvActivity::class.java).putExtra("token", token).putExtra("language", language.ifBlank { Locale.getDefault().isO3Language }))
+            recent = (listOf(channel.id) + recent.filter { it != channel.id }).take(30); prefs.edit().putString("recent", org.json.JSONArray(recent).toString()).apply()
+            onStartTv(); context.startActivity(Intent(context, WorldTvActivity::class.java).putExtra("token", token).putExtra("language", language.ifBlank { runCatching { Locale.getDefault().isO3Language }.getOrDefault("eng") }))
         } catch (cancel: CancellationException) { throw cancel }
         catch (_: Exception) { error = "Could not start this channel. Check device storage and retry." }
     } }
@@ -115,21 +122,23 @@ internal fun WorldTvScreen(modifier: Modifier = Modifier, onStartTv: () -> Unit)
                 listOf("Country" to country, "Language" to language, "Category" to category).forEach { (label, value) -> OutlinedButton(onClick = { chooser = label }) { Text(options[label].orEmpty().firstOrNull { it.first == value }?.second ?: "All ${if (label == "Country") "countries" else if (label == "Category") "categories" else "languages"}") } }
                 FilterChip(favoritesOnly, { favoritesOnly = !favoritesOnly }, label = { Text("♥ Favorites") })
                 OutlinedButton(onClick = { chooser = "Sort" }) { Text(sort) }
+                OutlinedButton(onClick = { layout = if (layout == "Grid") "List" else "Grid"; prefs.edit().putString("layout", layout).apply() }) { Text(layout) }
+                FilterChip(category == "public", { category = if (category == "public") "" else "public" }, label = { Text("Public broadcasters") })
             } }
             item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Text(if (!ready) "Restoring TV…" else if (busy) "Refreshing worldwide directory…" else "${results.size} channels", color = c.muted, modifier = Modifier.weight(1f)); TextButton(enabled = !busy && ready, onClick = { scope.launch { refresh() } }) { Text("Refresh") } } }
             item { Text("Directory: iptv-org. Signals may be offline or restricted. ${catalog?.updatedAt?.let { java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it)) }.orEmpty()}", color = c.muted, fontSize = 10.sp) }
             if (results.isEmpty() && ready && !busy) item { Text("No channels match. Clear filters or refresh when online.", color = c.muted); TextButton(onClick = { query = ""; country = ""; language = ""; category = ""; favoritesOnly = false }) { Text("Clear filters") } }
-            items(results.take(limit).chunked(2), key = { row -> row.first().id }) { row -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(results.drop(currentPage * 60).take(60).chunked(if (layout == "List") 1 else 2), key = { row -> row.first().id }) { row -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { channel -> Surface(Modifier.weight(1f), shape = RoundedCornerShape(14.dp), color = c.panel) { Column(Modifier.padding(14.dp)) {
                     Text("▶  ${channel.name}", color = c.text, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth().clickable { watch(channel) })
-                    Text(catalog?.countries?.get(channel.country) ?: channel.country.ifBlank { "My playlist" }, color = c.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                    Text("${tvCountryMarker(channel.country)} ${catalog?.countries?.get(channel.country) ?: channel.country.ifBlank { "My playlist" }}", color = c.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
                     Text(channel.languages.map { catalog?.languages?.get(it) ?: it }.joinToString(" · ").ifBlank { "Language unspecified" }, color = c.muted, fontSize = 11.sp)
                     Text("${channel.signals.size} signals · ${channel.signals.map { it.quality }.distinct().take(3).joinToString(" / ")}", color = c.accent, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
                     Row { TextButton(onClick = { watch(channel) }) { Text("Watch") }; TextButton(onClick = { favorites = if (channel.id in favorites) favorites - channel.id else favorites + channel.id; prefs.edit().putStringSet("favorites", favorites).apply() }) { Text(if (channel.id in favorites) "♥" else "♡") } }
                     if (channel.website.isNotBlank()) TextButton(onClick = { external(channel.website) }) { Text("Official site ↗", fontSize = 10.sp) }
-                } } }; if (row.size == 1) Spacer(Modifier.weight(1f))
+                } } }; if (row.size == 1 && layout == "Grid") Spacer(Modifier.weight(1f))
             } }
-            if (results.size > limit) item { OutlinedButton(onClick = { limit += 60 }, modifier = Modifier.fillMaxWidth()) { Text("Show 60 more channels") } }
+            if (results.size > 60) item { Column { Text("${currentPage * 60 + 1}–${minOf(results.size, (currentPage + 1) * 60)} of ${results.size}", color = c.muted, fontSize = 11.sp); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { OutlinedButton(enabled = currentPage > 0, onClick = { page = currentPage - 1 }) { Text("Previous page") }; OutlinedButton(enabled = (currentPage + 1) * 60 < results.size, onClick = { page = currentPage + 1 }) { Text("Next 60 channels") } } } }
         }
         if (view == "services") {
             item { Text("Free guest viewing on the provider’s official site. Regions, ads, age checks and individual program conditions apply. No paid subscriptions are connected.", color = c.muted, fontSize = 12.sp) }

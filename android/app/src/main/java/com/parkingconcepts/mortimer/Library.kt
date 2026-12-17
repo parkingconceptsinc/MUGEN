@@ -45,10 +45,10 @@ data class LibraryItem(
 
     val statusLabel: String
         get() = when {
-            finished -> "Leído"
-            openedAt == 0L || progress <= 0f -> if (pages > 0 && (format == "cbz" || format == "cbr" || format == "pdf")) "$pages páginas" else format.uppercase()
-            format == "epub" || format == "txt" -> "${(progress * 100).toInt().coerceAtLeast(1)}% leído"
-            else -> "Página ${position.toIntOrNull()?.plus(1) ?: 1} de $pages"
+            finished -> "Read"
+            openedAt == 0L || progress <= 0f -> if (pages > 0 && (format == "cbz" || format == "cbr" || format == "pdf")) "$pages pages" else format.uppercase()
+            format == "epub" || format == "txt" -> "${(progress * 100).toInt().coerceAtLeast(1)}% read"
+            else -> "Page ${position.toIntOrNull()?.plus(1) ?: 1} of $pages"
         }
 
     fun toJson(): JSONObject = JSONObject()
@@ -65,13 +65,13 @@ data class LibraryItem(
             format = o.optString("format", "other"),
             folder = o.optString("folder", ""),
             addedAt = o.optLong("addedAt", 0),
-            size = o.optLong("size", 0),
+            size = o.optLong("size", 0).coerceAtLeast(0),
             artist = o.optString("artist", ""),
             album = o.optString("album", ""),
             position = o.optString("position", ""),
-            progress = o.optDouble("progress", 0.0).toFloat(),
-            pages = o.optInt("pages", 0),
-            openedAt = o.optLong("openedAt", 0),
+            progress = o.optDouble("progress", 0.0).takeIf { it.isFinite() }?.coerceIn(0.0, 1.0)?.toFloat() ?: 0f,
+            pages = o.optInt("pages", 0).coerceAtLeast(0),
+            openedAt = o.optLong("openedAt", 0).coerceAtLeast(0),
         )
     }
 }

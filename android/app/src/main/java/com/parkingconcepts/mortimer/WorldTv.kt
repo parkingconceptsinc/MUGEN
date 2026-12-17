@@ -45,10 +45,11 @@ internal fun safeTvUrl(value: String, base: String? = null): String {
     }.getOrDefault("")
 }
 internal fun tvSearch(value: String) = Normalizer.normalize(value, Normalizer.Form.NFD).replace(Regex("\\p{M}"), "").lowercase(java.util.Locale.ROOT)
-internal fun filterTvChannels(channels: List<TvChannel>, query: String, country: String = "", language: String = "", category: String = "", favorites: Set<String>? = null): List<TvChannel> {
+internal fun filterTvChannels(channels: List<TvChannel>, query: String, country: String = "", language: String = "", category: String = "", favorites: Set<String>? = null, names: TvDirectory? = null): List<TvChannel> {
     val terms = tvSearch(query).split(Regex("\\s+")).filter { it.isNotBlank() }
-    return channels.filter { c -> (country.isBlank() || c.country == country) && (language.isBlank() || language in c.languages) && (category.isBlank() || category in c.categories) && (favorites == null || c.id in favorites) && terms.all { it in tvSearch("${c.name} ${c.country} ${c.categories.joinToString(" ")}") } }
+    return channels.filter { c -> (country.isBlank() || c.country == country) && (language.isBlank() || language in c.languages) && (category.isBlank() || category in c.categories) && (favorites == null || c.id in favorites) && terms.all { it in tvSearch("${c.name} ${c.country} ${names?.countries?.get(c.country).orEmpty()} ${c.languages.joinToString(" ") { names?.languages?.get(it) ?: it }} ${c.categories.joinToString(" ") { names?.categories?.get(it) ?: it }}") } }
 }
+internal fun tvCountryMarker(code: String) = if (code.matches(Regex("[A-Z]{2}"))) code.map { String(Character.toChars(it.code + 127397)) }.joinToString("") else "◎"
 internal fun buildTvDirectory(data: Map<String, JSONArray>, now: Long = System.currentTimeMillis()): TvDirectory {
     fun rows(key: String) = tvObjects(requireNotNull(data[key]) { "Missing TV metadata: $key" })
     val blocked = rows("blocklist").map { it.optString("channel") }.toSet()

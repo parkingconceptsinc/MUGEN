@@ -27,6 +27,11 @@ export function readingFraction(progress?: ComicProgress) {
   return progress && Number.isFinite(progress.page) && Number.isFinite(progress.pages) && progress.pages > 1
     ? Math.max(0, Math.min(1, progress.page / (progress.pages - 1))) : 0;
 }
+export function readingState(progress?: ComicProgress): "unread" | "reading" | "finished" {
+  if (!progress || !Number.isFinite(progress.page) || !Number.isFinite(progress.pages) || progress.pages < 1 || progress.page < 0) return "unread";
+  if (progress.page >= progress.pages - 1) return "finished";
+  return progress.page > 0 ? "reading" : "unread";
+}
 export function resumableVideos(tracks: Track[], positions: Record<string, number>, lastPlayed: Record<string, number>) {
   return tracks.filter(t => t.kind === "video" && Number.isFinite(positions[t.id]) && positions[t.id] > 5
     && (!t.duration || positions[t.id] < t.duration - 5))

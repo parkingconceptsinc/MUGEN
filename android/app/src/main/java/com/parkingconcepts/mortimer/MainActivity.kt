@@ -286,6 +286,7 @@ private fun MortimerApp(
     val c = LocalMortimerColors.current
     val scope = rememberCoroutineScope()
     var playlistsOpen by rememberSaveable { mutableStateOf(false) }
+    var searchOpen by remember { mutableStateOf(false) }
     var deviceScanOpen by remember { mutableStateOf(false) }
     val audioPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     LaunchedEffect(Unit) {
@@ -513,6 +514,7 @@ private fun MortimerApp(
                         Text("MUGEN PLAYER", color = c.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                         Text(SECTIONS.first { it.id == section }.label, color = c.text, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.headlineMedium.copy(shadow = androidx.compose.ui.graphics.Shadow(color = c.accent.copy(alpha = 0.24f), blurRadius = 14f)))
                     }
+                    TextButton(onClick = { searchOpen = true }) { Text("Search") }
                 }
                 }
                 importing?.let {
@@ -636,6 +638,13 @@ private fun MortimerApp(
         libraryMutex.withLock { withContext(NonCancellable) { library = withContext(Dispatchers.IO) { mergeDeviceScan(context, items) }; libraryError = null } }
     }, onClose = { deviceScanOpen = false })
     if (playlistsOpen) MusicPlaylistDialog(player, onClose = { playlistsOpen = false })
+    if (searchOpen) LibrarySearchDialog(library, onDismiss = { searchOpen = false }, onGo = { navigate(it) }, onOpen = { item ->
+        when (item.kind) {
+            "audio" -> { if (player.currentMediaItem?.mediaId == item.uri) player.play() else playList(listOf(item), 0); navigate("playing") }
+            "videos" -> playVideo(item)
+            else -> openReader(context, item, openExternal = { openExternal(it.androidUri, mimeForItem(it)) })
+        }
+    })
     videoOpen?.let { item ->
         val videos = library.filter { it.kind == "videos" }
         val videoIndex = videos.indexOfFirst { it.uri == item.uri }
@@ -822,7 +831,7 @@ private fun MusicSection(
         else -> item.folder.ifBlank { "No folder" }
     }
     val q = query.trim().lowercase()
-    val filtered = audio.filter { q.isEmpty() || it.title.lowercase().contains(q) || it.artist.lowercase().contains(q) || it.album.lowercase().contains(q) }
+    val filtered = audio.filter { matchesLibraryItem(it, q) }
     BackHandler(enabled = group != null) { group = null }
 
     Column(modifier.fillMaxWidth()) {
@@ -940,7 +949,7 @@ private fun VideosSection(library: List<LibraryItem>, modifier: Modifier, onAddF
             return@Column
         }
         SearchBox(query, "Search videos", { query = it }, Modifier.padding(bottom = 10.dp))
-        val shown = videos.filter { query.isBlank() || it.title.contains(query.trim(), ignoreCase = true) }
+        val shown = videos.filter { matchesLibraryItem(it, query) }
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(shown, key = { it.uri }) { item ->
                 Row(
