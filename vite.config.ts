@@ -20,7 +20,7 @@ function offlinePrecache(): Plugin {
         });
       const assets = files(outDir)
         .map((path) => relative(outDir, path).split(sep).join("/"))
-        .filter((path) => path !== "sw.js" && path !== "index.html")
+        .filter((path) => path !== "sw.js" && path !== "index.html" && !path.startsWith(".vite/") && !path.includes("ffmpeg-core"))
         .sort();
       const source = readFileSync(swPath, "utf8");
       const marker = "const BUILD_ASSETS = [];";

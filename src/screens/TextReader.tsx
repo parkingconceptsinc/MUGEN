@@ -43,6 +43,7 @@ async function readDocument(file: Blob, format: string) {
 
 export function TextReader() {
   const { comics, readerId, actions, comicProgress } = usePlayer();
+  const progressRef = useRef(comicProgress); progressRef.current = comicProgress;
   const book = comics.find((c) => c.id === readerId);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
@@ -75,30 +76,41 @@ export function TextReader() {
 
   useEffect(() => {
     if (!book || !ready || !bodyRef.current) return;
-    const saved = comicProgress[book.id];
+    const saved = progressRef.current[book.id];
     const root = bodyRef.current;
     const apply = () => {
       const max = Math.max(0, root.scrollHeight - root.clientHeight);
       const fraction = saved && saved.pages > 1 ? Math.max(0, Math.min(1, saved.page / 998)) : 0;
       root.scrollTop = max * fraction;
     };
-    requestAnimationFrame(apply);
-  }, [book?.id, ready, comicProgress]);
+    const frame = requestAnimationFrame(apply);
+    return () => cancelAnimationFrame(frame);
+  }, [book?.id, ready]);
 
   useEffect(() => {
     if (!book) return;
     const root = bodyRef.current;
     if (!root) return;
-    let last = 0;
+    let timer: number | undefined;
+    let changed = false;
+    let fraction = 0;
+    const save = () => {
+      if (!changed) return;
+      changed = false;
+      // Cleanup runs after React can detach the element. Save the last valid
+      // scroll event, not zero-size geometry from a disappearing document.
+      actions.setComicProgress(book.id, { page: Math.round(fraction * 998), pages: 999, at: Date.now() });
+    };
     const onScroll = () => {
       const max = root.scrollHeight - root.clientHeight;
-      const pct = max > 0 ? root.scrollTop / max : 1;
-      if (Date.now() - last < 1500) return;
-      last = Date.now();
-      actions.setComicProgress(book.id, { page: Math.round(pct * 998), pages: 999, at: Date.now() });
+      if (!root.isConnected || root.clientHeight <= 0 || max <= 0) return;
+      fraction = Math.max(0, Math.min(1, root.scrollTop / max));
+      changed = true; window.clearTimeout(timer); timer = window.setTimeout(save, 250);
     };
+    const onVisibility = () => { if (document.hidden) save(); };
     root.addEventListener("scroll", onScroll, { passive: true });
-    return () => root.removeEventListener("scroll", onScroll);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => { window.clearTimeout(timer); save(); root.removeEventListener("scroll", onScroll); document.removeEventListener("visibilitychange", onVisibility); };
   }, [book?.id, actions, ready]);
 
   useEffect(() => {

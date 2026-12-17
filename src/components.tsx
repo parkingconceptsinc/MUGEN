@@ -1,11 +1,12 @@
 import { memo, useEffect, useState, type ReactNode } from "react";
 import {
   ChevronLeft, Disc3, EllipsisVertical, Film, Heart, Info, ListEnd, ListPlus, ListStart, Music2, Pause, Play, Plus, Shuffle,
-  SkipForward, Trash2, UserRound, X, type LucideIcon,
+  Search, SkipForward, Trash2, UserRound, X, type LucideIcon,
 } from "lucide-react";
 import { usePlayer, useProgress, type MenuTarget } from "./context";
 import type { Track } from "./types";
 import { albumKey, formatSize, formatTime } from "./util";
+import { useDialogFocus } from "./dialog";
 
 function hueOf(seed: string) {
   let h = 0;
@@ -71,14 +72,10 @@ export const TrackRow = memo(function TrackRow({ track, index, active, playing, 
 });
 
 export function Sheet({ title, subtitle, cover, onClose, children }: { title: string; subtitle?: string; cover?: ReactNode; onClose: () => void; children: ReactNode }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const dialog = useDialogFocus(onClose);
   return (
     <div className="sheetBackdrop" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <div ref={dialog} className="sheet" role="dialog" aria-modal="true" tabIndex={-1} aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="sheetHandle" />
         <header className="sheetHead">
           {cover}
@@ -197,11 +194,12 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
 }
 
 export function ScreenHeader({ title, subtitle, onBack, children }: { title: string; subtitle?: string; onBack?: () => void; children?: ReactNode }) {
+  const { actions } = usePlayer();
   return (
     <header className="screenHeader">
       {onBack && <button className="iconBtn" aria-label="Back" onClick={onBack}><ChevronLeft size={24} /></button>}
       <div className="screenTitle"><h1>{title}</h1>{subtitle && <small>{subtitle}</small>}</div>
-      <div className="screenActions">{children}</div>
+      <div className="screenActions"><button className="iconBtn" aria-label="Search library" title="Search library (Ctrl/⌘ K)" onClick={actions.openSearch}><Search size={20} /></button>{children}</div>
     </header>
   );
 }
