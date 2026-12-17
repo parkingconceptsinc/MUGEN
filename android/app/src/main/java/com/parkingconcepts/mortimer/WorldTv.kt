@@ -18,13 +18,25 @@ import java.net.URI
 import java.net.URL
 import java.text.Normalizer
 
-internal data class TvSignal(val url: String, val name: String, val quality: String = "Auto", val languages: List<String> = emptyList(), val labels: List<String> = emptyList()) {
-    fun json() = JSONObject().put("url", url).put("name", name).put("quality", quality).put("languages", JSONArray(languages)).put("labels", JSONArray(labels))
+internal data class TvSignal(val url: String, val name: String, val quality: String = "Auto", val languages: List<String> = emptyList(), val labels: List<String> = emptyList(), val checkedAt: Long = 0) {
+    fun json() = JSONObject().put("url", url).put("name", name).put("quality", quality).put("languages", JSONArray(languages)).put("labels", JSONArray(labels)).put("checkedAt", checkedAt)
 }
 internal data class TvChannel(val id: String, val name: String, val country: String = "", val languages: List<String> = emptyList(), val categories: List<String> = emptyList(), val website: String = "", val signals: List<TvSignal>, val source: String = "") {
     fun json() = JSONObject().put("id", id).put("name", name).put("country", country).put("languages", JSONArray(languages)).put("categories", JSONArray(categories)).put("website", website).put("source", source).put("signals", JSONArray(signals.map { it.json() }))
-    fun preferred(language: String) = signals.indexOfFirst { language in it.languages }.coerceAtLeast(0)
+    fun preferred(language: String): Int {
+        val matches = signals.indices.filter { language in signals[it].languages }.ifEmpty { signals.indices.toList() }
+        return matches.firstOrNull { recentTvSample(signals[it].checkedAt) } ?: matches.firstOrNull() ?: 0
+    }
+    fun nextSignal(current: Int, tried: Set<Int>, language: String): Int {
+        if (tried.size >= 3) return -1
+        val selectedLanguages = signals.getOrNull(current)?.languages.orEmpty()
+        val wanted = if (language in selectedLanguages) listOf(language) else selectedLanguages
+        if (wanted.isEmpty()) return -1
+        val candidates = signals.indices.filter { it != current && it !in tried && signals[it].languages.any { lang -> lang in wanted } }
+        return candidates.firstOrNull { recentTvSample(signals[it].checkedAt) } ?: candidates.firstOrNull() ?: -1
+    }
 }
+internal fun recentTvSample(at: Long, now: Long = System.currentTimeMillis()) = at > 0 && at <= now + 300_000 && now - at < 72 * 3600_000
 internal data class TvDirectory(val channels: List<TvChannel>, val countries: Map<String, String>, val languages: Map<String, String>, val categories: Map<String, String>, val updatedAt: Long) {
     fun json() = JSONObject().put("schema", 2).put("channels", JSONArray(channels.map { it.json() })).put("countries", JSONObject(countries)).put("languages", JSONObject(languages)).put("categories", JSONObject(categories)).put("updatedAt", updatedAt)
 }
@@ -57,13 +69,17 @@ internal fun buildTvDirectory(data: Map<String, JSONArray>, now: Long = System.c
     val feeds = feedRows.associateBy { "${it.optString("channel")}/${it.optString("id")}" }
     val channelLanguages = feedRows.groupBy { it.optString("channel") }.mapValues { entry -> entry.value.flatMap { tvStrings(it.optJSONArray("languages")) }.distinct() }
     val rawSignals = rows("streams").groupBy { it.optString("channel") }
+    val checked = tvObjects(data["checks"] ?: JSONArray()).mapNotNull { row ->
+        val time = runCatching { java.time.Instant.parse(row.optString("checkedAt")).toEpochMilli() }.getOrDefault(0)
+        if (recentTvSample(time, now)) row.optString("url") to time else null
+    }.toMap()
     val channels = rows("channels").associateBy { it.optString("id") }.values.mapNotNull { row ->
         val id = row.optString("id"); val name = row.optString("name")
         if (id.isBlank() || name.isBlank() || row.opt("is_nsfw") != false || !row.isNull("closed") || id in blocked) return@mapNotNull null
         val signals = rawSignals[id].orEmpty().mapNotNull { s ->
             val url = safeTvUrl(s.optString("url")); val feed = feeds["$id/${s.optString("feed")}"]
             if (url.isBlank() || (!s.isNull("referrer") && s.optString("referrer").isNotBlank()) || (!s.isNull("user_agent") && s.optString("user_agent").isNotBlank())) null
-            else TvSignal(url, s.optString("title").ifBlank { feed?.optString("name") ?: name }, s.optString("quality").ifBlank { "Auto" }, if (feed != null) tvStrings(feed.optJSONArray("languages")) else channelLanguages[id].orEmpty(), tvStrings(s.optJSONArray("labels")))
+            else TvSignal(url, s.optString("title").ifBlank { feed?.optString("name") ?: name }, s.optString("quality").ifBlank { "Auto" }, if (feed != null) tvStrings(feed.optJSONArray("languages")) else channelLanguages[id].orEmpty(), tvStrings(s.optJSONArray("labels")), checked[url] ?: 0)
         }.distinctBy { it.url }.take(128)
         if (signals.isEmpty()) null else TvChannel(id, name, row.optString("country"), signals.flatMap { it.languages }.distinct(), tvStrings(row.optJSONArray("categories")), safeTvUrl(row.optString("website")), signals)
     }.sortedBy { tvSearch(it.name) }
@@ -103,7 +119,7 @@ internal object WorldTvStore {
     }
     private fun read(target: AtomicFile) = target.openRead().use { it.readBytesLimited(64 * 1024 * 1024).toString(Charsets.UTF_8) }
     private fun channel(row: JSONObject): TvChannel {
-        val signals = tvObjects(row.getJSONArray("signals")).mapNotNull { s -> safeTvUrl(s.optString("url")).takeIf { it.isNotBlank() }?.let { TvSignal(it, s.optString("name"), s.optString("quality", "Auto"), tvStrings(s.optJSONArray("languages")), tvStrings(s.optJSONArray("labels"))) } }.take(128)
+        val signals = tvObjects(row.getJSONArray("signals")).mapNotNull { s -> safeTvUrl(s.optString("url")).takeIf { it.isNotBlank() }?.let { TvSignal(it, s.optString("name"), s.optString("quality", "Auto"), tvStrings(s.optJSONArray("languages")), tvStrings(s.optJSONArray("labels")), s.optLong("checkedAt", 0)) } }.take(128)
         require(signals.isNotEmpty())
         return TvChannel(row.getString("id"), row.getString("name"), row.optString("country"), tvStrings(row.optJSONArray("languages")), tvStrings(row.optJSONArray("categories")), safeTvUrl(row.optString("website")), signals, row.optString("source"))
     }
@@ -152,9 +168,23 @@ internal object WorldTvStore {
         }
         throw IOException("Too many TV source redirects.")
     }
-    suspend fun download(): TvDirectory = coroutineScope {
+    fun sourceRevision(context: Context): Long {
+        val additional = context.assets.open("additional-streams.json").use { JSONArray(it.readBytesLimited(2 * 1024 * 1024).toString(Charsets.UTF_8)) }
+        val checks = context.assets.open("checked-signals.json").use { JSONObject(it.readBytesLimited(4 * 1024 * 1024).toString(Charsets.UTF_8)) }
+        return (tvObjects(additional).map { it.optString("checkedAt") } + checks.optString("checkedAt")).maxOfOrNull { runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrDefault(0) } ?: 0
+    }
+    suspend fun download(context: Context): TvDirectory = coroutineScope {
         val keys = listOf("channels", "feeds", "streams", "countries", "languages", "categories", "blocklist")
         val entries = keys.map { key -> async(Dispatchers.IO) { key to JSONArray(downloadText("https://iptv-org.github.io/api/$key.json", 12 * 1024 * 1024)) } }.awaitAll()
-        withContext(Dispatchers.Default) { buildTvDirectory(entries.toMap()) }
+        val extras = withContext(Dispatchers.IO) { context.assets.open("additional-streams.json").use { JSONArray(it.readBytesLimited(2 * 1024 * 1024).toString(Charsets.UTF_8)) } }
+        val checks = withContext(Dispatchers.IO) { context.assets.open("checked-signals.json").use { JSONObject(it.readBytesLimited(4 * 1024 * 1024).toString(Charsets.UTF_8)).getJSONArray("signals") } }
+        withContext(Dispatchers.Default) {
+            val data = entries.toMap().toMutableMap(); val streams = data.getValue("streams")
+            for (i in 0 until extras.length()) {
+                val extra = extras.getJSONObject(i); streams.put(extra)
+                checks.put(JSONObject().put("url", extra.getString("url")).put("checkedAt", extra.getString("checkedAt")))
+            }
+            data["checks"] = checks; buildTvDirectory(data)
+        }
     }
 }

@@ -14,7 +14,7 @@ const mediaURL=new URL('__qa_tv/live.m3u8',baseURL).href;
 const api={
   channels:[{id:'QA.mx',name:'QA Public TV',country:'MX',categories:['public'],is_nsfw:false,website:'https://example.org/'},{id:'QA2.jp',name:'QA Culture',country:'JP',categories:['culture'],is_nsfw:false}],
   feeds:[{channel:'QA.mx',id:'Spanish',name:'Spanish',languages:['spa']},{channel:'QA2.jp',id:'Japanese',name:'Japanese',languages:['jpn']}],
-  streams:[{channel:'QA.mx',feed:'Spanish',title:'QA Spanish',url:mediaURL,quality:'180p'},{channel:'QA2.jp',feed:'Japanese',title:'QA Japanese',url:mediaURL+'?second',quality:'180p'}],
+  streams:[{channel:'QA.mx',feed:'Spanish',title:'QA offline signal',url:new URL('__qa_tv/missing.m3u8',baseURL).href,quality:'180p'},{channel:'QA.mx',feed:'Spanish',title:'QA Spanish',url:mediaURL,quality:'180p'},{channel:'QA2.jp',feed:'Japanese',title:'QA Japanese',url:mediaURL+'?second',quality:'180p'}],
   countries:[{code:'MX',name:'Mexico'},{code:'JP',name:'Japan'}],languages:[{code:'spa',name:'Spanish'},{code:'jpn',name:'Japanese'}],categories:[{id:'public',name:'Public'},{id:'culture',name:'Culture'}],blocklist:[],
 };
 const browser=await chromium.launch({headless:true});
@@ -46,6 +46,7 @@ try {
   await page.getByRole('button',{name:'Watch QA Public TV',exact:true}).click();
   await page.waitForFunction(()=>{const el=document.querySelector('.tvVideo video');return el && el.readyState>=3 && el.videoWidth===320 && !el.paused && el.currentTime>0;});
   assert.equal(await page.locator('.tvVideo video').evaluate(el=>el.muted),true);
+  assert.equal(await page.getByRole('combobox',{name:'TV signal',exact:true}).inputValue(),'1','An unavailable first signal must automatically fall back to the same-language alternative');
   // Chromium requires the HLS.js/MSE branch for this MPEG-TS fixture.
   await page.getByRole('combobox',{name:'TV quality',exact:true}).waitFor();
   await page.getByRole('button',{name:'TV fullscreen',exact:true}).click();
@@ -72,6 +73,9 @@ try {
   await page.getByRole('button',{name:'Pin NASA+',exact:true}).click();
   await page.getByRole('searchbox',{name:'Search TV',exact:true}).fill('NASA');
   await page.waitForFunction(()=>document.querySelectorAll('.tvService').length===1);
+  await page.getByRole('button',{name:'Live channels',exact:true}).click();
+  await page.getByRole('button',{name:'Recently checked',exact:true}).click();
+  await page.getByText('0 channels',{exact:true}).waitFor();
   await page.getByRole('button',{name:'My playlists',exact:true}).click();
   const playlist=join(artifacts,'public.m3u');
   await writeFile(playlist,`#EXTM3U\n#EXTINF:-1 group-title="Culture",QA Custom\n${mediaURL}`);

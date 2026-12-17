@@ -3,8 +3,8 @@ import { ExternalLink, Globe2, Heart, Play, Radio, RefreshCw, Upload } from "luc
 import { ScreenHeader } from "../components";
 import { usePlayer } from "../context";
 import { usePref } from "../prefs";
-import { downloadTvCatalog, fetchTvText, readTvData, writeTvData } from "../tvCatalog";
-import { filterTv, parseM3u, sortTvChannels, tvCountryFlag, tvUrl, type TvCatalog, type TvChannel, type TvSource } from "../tvModel";
+import { downloadTvCatalog, fetchTvText, readTvData, tvSourceRevision, writeTvData } from "../tvCatalog";
+import { filterTv, parseM3u, recentTvCheck, sortTvChannels, tvCountryFlag, tvUrl, type TvCatalog, type TvChannel, type TvSource } from "../tvModel";
 import { tvServices } from "../tvServices";
 import { TvPlayer } from "./TvPlayer";
 import "../tv.css";
@@ -16,6 +16,7 @@ export function Television() {
   const [query, setQuery] = useState(""), [country, setCountry] = useState(""), [language, setLanguage] = useState(""), [category, setCategory] = useState("");
   const [view, setView] = useState("channels"), [onlyFavorites, setOnlyFavorites] = useState(false), [page, setPage] = useState(0);
   const [layout, setLayout] = usePref("tvLayout", "grid"), [sort, setSort] = usePref("tvSort", "featured");
+  const [onlyChecked, setOnlyChecked] = useState(false);
   const [selected, setSelected] = useState<TvChannel>(), [playlistUrl, setPlaylistUrl] = useState("");
   const [selectedLanguage, setSelectedLanguage] = useState("");
   const [favorites, setFavorites] = usePref<string[]>("tvFavorites", []), [recent, setRecent] = usePref<string[]>("tvRecent", []);
@@ -42,7 +43,7 @@ export function Television() {
         if (controller.signal.aborted) return;
         saved = cache?.schema === 2 ? cache : undefined; setCatalog(saved); setSources(savedSources ?? []);
       } catch { if (!controller.signal.aborted) setError("TV storage is unavailable. Check browser storage permissions."); }
-      if (!controller.signal.aborted) { setReady(true); if (!saved && navigator.onLine) await refresh(controller.signal); }
+      if (!controller.signal.aborted) { setReady(true); if (navigator.onLine && (!saved || saved.updatedAt < tvSourceRevision || Date.now() - saved.updatedAt > 24 * 3600_000)) await refresh(controller.signal); }
     })();
     return () => { controller.abort(); importRequest.current?.abort(); };
   }, []);
@@ -51,10 +52,10 @@ export function Television() {
   const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
   const deferredQuery = useDeferredValue(query);
   const results = useMemo(() => {
-    const found = filterTv(channels, deferredQuery, country, language, category, onlyFavorites ? favoriteSet : undefined, catalog);
+    const found = filterTv(channels, deferredQuery, country, language, category, onlyFavorites ? favoriteSet : undefined, catalog).filter(c => !onlyChecked || c.streams.some(s => recentTvCheck(s.checkedAt)));
     return sortTvChannels(found, sort, favoriteSet, recent, deferredQuery, catalog?.countries);
-  }, [channels, deferredQuery, country, language, category, onlyFavorites, favoriteSet, recent, sort, catalog]);
-  useEffect(() => setPage(0), [deferredQuery, country, language, category, onlyFavorites, sort]);
+  }, [channels, deferredQuery, country, language, category, onlyFavorites, favoriteSet, recent, sort, catalog, onlyChecked]);
+  useEffect(() => setPage(0), [deferredQuery, country, language, category, onlyFavorites, sort, onlyChecked]);
   const currentPage = Math.min(page, Math.max(0, Math.ceil(results.length / 60) - 1));
   const options = useMemo(() => ({
     countries: [...new Set(channels.map(c => c.country).filter(Boolean))].map(code => [code, catalog?.countries[code] || code]).sort((a, b) => a[1].localeCompare(b[1])),
@@ -81,7 +82,7 @@ export function Television() {
       const id = crypto.randomUUID(), imported = parseM3u(text, id, url);
       const next = [...sourceRef.current, { id, name: file?.name || new URL(url!).hostname, channels: imported }];
       await writeTvData("sources", next);
-      if (!controller.signal.aborted) { setSources(next); setPlaylistUrl(""); setView("channels"); setCountry(""); setLanguage(""); setCategory(""); setQuery(""); setOnlyFavorites(false); }
+      if (!controller.signal.aborted) { setSources(next); setPlaylistUrl(""); setView("channels"); setCountry(""); setLanguage(""); setCategory(""); setQuery(""); setOnlyFavorites(false); setOnlyChecked(false); }
     } catch (err) {
       if (!controller.signal.aborted) setError(err instanceof TypeError ? "The playlist server does not allow browser access. Download the M3U and use Import file instead." : err instanceof Error ? err.message : "Playlist import failed.");
     } finally { if (!controller.signal.aborted) setImporting(false); }
@@ -109,8 +110,9 @@ export function Television() {
         <button className={onlyFavorites ? "btn primary" : "btn"} aria-pressed={onlyFavorites} onClick={() => setOnlyFavorites(v => !v)}><Heart size={16} /> Favorites</button>
       </div>
       <div className="tvResults"><span role="status">{!ready ? "Restoring TV…" : busy ? "Refreshing worldwide directory…" : `${results.length.toLocaleString()} channels`}</span><button className="btn" disabled={busy || !ready} onClick={() => { request.current?.abort(); const controller = new AbortController(); request.current = controller; void refresh(controller.signal); }}><RefreshCw size={15} /> Refresh directory</button></div>
-      {catalog && <p className="tvAttribution">Directory updated {new Date(catalog.updatedAt).toLocaleString()} · <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener noreferrer">iptv-org community directory ↗</a>. Listed signals may be offline or restricted; inclusion is not a playback guarantee.</p>}
-      {!busy && ready && !results.length && <div className="emptyState">{channels.length ? "No channels match these filters." : "Refresh the directory when online, visit Free services, or import an M3U playlist."}<button className="btn" onClick={() => { setQuery(""); setCountry(""); setLanguage(""); setCategory(""); setOnlyFavorites(false); }}>Clear filters</button></div>}
+      {catalog && <p className="tvAttribution">Directory updated {new Date(catalog.updatedAt).toLocaleString()} · <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener noreferrer">iptv-org ↗</a> + checked additions from <a href="https://github.com/Free-TV/IPTV" target="_blank" rel="noopener noreferrer">Free-TV ↗</a>. Recent checks expire after 72 hours; availability can still vary by region.</p>}
+      <button className={onlyChecked ? "btn primary" : "btn"} aria-pressed={onlyChecked} onClick={() => setOnlyChecked(v => !v)}>Recently checked</button>
+      {!busy && ready && !results.length && <div className="emptyState">{channels.length ? "No channels match these filters." : "Refresh the directory when online, visit Free services, or import an M3U playlist."}<button className="btn" onClick={() => { setQuery(""); setCountry(""); setLanguage(""); setCategory(""); setOnlyFavorites(false); setOnlyChecked(false); }}>Clear filters</button></div>}
       <div className="tvListTools"><label>Sort<select aria-label="TV sort" value={sort} onChange={e => setSort(e.target.value)}><option value="featured">Favorites first</option><option value="name">A–Z</option><option value="country">Country</option></select></label><label>View<select aria-label="TV layout" value={layout} onChange={e => setLayout(e.target.value)}><option value="grid">Grid</option><option value="list">List</option></select></label><button className={category === "public" ? "btn primary" : "btn"} aria-pressed={category === "public"} onClick={() => setCategory(category === "public" ? "" : "public")}>Public broadcasters</button></div>
       <div className={`tvGrid${layout === "list" ? " tvCompactList" : ""}`}>{results.slice(currentPage * 60, currentPage * 60 + 60).map(c => <article className={selected?.id === c.id ? "tvCard active" : "tvCard"} key={c.id}>
         <button className="tvChannelPlay" onClick={() => watch(c)} aria-label={`Watch ${c.name}`}><span className="tvMonogram">{c.name.slice(0, 2).toUpperCase()}<Play size={16} /></span><b>{c.name}</b><small>{tvCountryFlag(c.country)} {catalog?.countries[c.country] || c.country || "My playlist"} · {c.categories.map(cat => catalog?.categories[cat] || cat).join(", ") || "General"}</small><small>{c.languages.map(l => catalog?.languages[l] || l).join(" · ") || "Language unspecified"}</small><span className="tvQualityTags">{[...new Set(c.streams.map(s => s.quality))].slice(0, 3).map(q => <em key={q}>{q}</em>)}</span></button>

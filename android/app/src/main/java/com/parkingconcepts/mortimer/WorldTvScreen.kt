@@ -40,13 +40,14 @@ internal fun WorldTvScreen(modifier: Modifier = Modifier, onStartTv: () -> Unit)
     var favorites by remember { mutableStateOf(prefs.getStringSet("favorites", emptySet()).orEmpty().toSet()) }; var pins by remember { mutableStateOf(prefs.getStringSet("services", emptySet()).orEmpty().toSet()) }
     var chooser by remember { mutableStateOf("") }; var playlistUrl by rememberSaveable { mutableStateOf("") }; var saving by remember { mutableStateOf(false) }
     var sort by rememberSaveable { mutableStateOf("Favorites first") }
+    var onlyChecked by rememberSaveable { mutableStateOf(false) }
     var layout by rememberSaveable { mutableStateOf(prefs.getString("layout", "Grid") ?: "Grid") }
     var recent by remember { mutableStateOf(tvStrings(runCatching { org.json.JSONArray(prefs.getString("recent", "[]")) }.getOrNull())) }
     suspend fun refresh() {
         if (busy) return
         busy = true; error = null
         try {
-            val next = WorldTvStore.download()
+            val next = WorldTvStore.download(context)
             try { withContext(Dispatchers.IO) { WorldTvStore.save(context, next) } }
             catch (cancel: CancellationException) { throw cancel }
             catch (_: Exception) { error = "Directory loaded for this session, but could not be saved. Check available device storage." }
@@ -63,7 +64,8 @@ internal fun WorldTvScreen(modifier: Modifier = Modifier, onStartTv: () -> Unit)
         catch (cancel: CancellationException) { throw cancel }
         catch (_: Exception) { error = "Some saved TV sources could not be loaded. Their files have been preserved." }
         ready = true
-        if (catalog == null) refresh()
+        val revision = withContext(Dispatchers.IO) { WorldTvStore.sourceRevision(context) }
+        if (catalog == null || catalog!!.updatedAt < revision || System.currentTimeMillis() - catalog!!.updatedAt > 24 * 3600_000) refresh()
     }
     suspend fun importText(name: String, text: String, base: String? = null) {
         require(sources.size < 20) { "You can save up to 20 playlists." }
@@ -71,7 +73,7 @@ internal fun WorldTvScreen(modifier: Modifier = Modifier, onStartTv: () -> Unit)
         val channels = withContext(Dispatchers.Default) { parseTvPlaylist(text, id, base) }
         val next = sources + TvPlaylist(id, name.take(200), channels)
         withContext(Dispatchers.IO) { WorldTvStore.saveSources(context, next) }
-        sources = next; playlistUrl = ""; view = "channels"; query = ""; country = ""; language = ""; category = ""; favoritesOnly = false
+        sources = next; playlistUrl = ""; view = "channels"; query = ""; country = ""; language = ""; category = ""; favoritesOnly = false; onlyChecked = false
     }
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && !saving) scope.launch {
@@ -90,13 +92,13 @@ internal fun WorldTvScreen(modifier: Modifier = Modifier, onStartTv: () -> Unit)
             "Language" to channels.flatMap { it.languages }.distinct().map { it to (catalog?.languages?.get(it) ?: it) }.sortedBy { it.second },
             "Category" to channels.flatMap { it.categories }.distinct().map { it to (catalog?.categories?.get(it) ?: it) }.sortedBy { it.second })
     }
-    val results = remember(channels, query, country, language, category, favoritesOnly, favorites, sort, recent) {
-        val found = filterTvChannels(channels, query, country, language, category, favorites.takeIf { favoritesOnly }, catalog)
+    val results = remember(channels, query, country, language, category, favoritesOnly, favorites, sort, recent, onlyChecked) {
+        val found = filterTvChannels(channels, query, country, language, category, favorites.takeIf { favoritesOnly }, catalog).filter { !onlyChecked || it.signals.any { s -> recentTvSample(s.checkedAt) } }
         fun rank(channel: TvChannel) = if (query.isBlank()) 0 else if (tvSearch(channel.name) == tvSearch(query)) 0 else if (tvSearch(channel.name).startsWith(tvSearch(query))) 1 else 2
         val primary = compareBy<TvChannel> { rank(it) }
         when (sort) { "Country" -> found.sortedWith(primary.thenBy { catalog?.countries?.get(it.country) ?: it.country }.thenBy { tvSearch(it.name) }); "A–Z" -> found.sortedWith(primary.thenBy { tvSearch(it.name) }); else -> found.sortedWith(primary.thenByDescending { it.id in favorites }.thenBy { recent.indexOf(it.id).takeIf { i -> i >= 0 } ?: 100 }.thenBy { tvSearch(it.name) }) }
     }
-    LaunchedEffect(query, country, language, category, favoritesOnly, sort) { page = 0 }
+    LaunchedEffect(query, country, language, category, favoritesOnly, sort, onlyChecked) { page = 0 }
     val currentPage = page.coerceAtMost(((results.size - 1).coerceAtLeast(0)) / 60)
     fun external(url: String) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.onFailure { error = "No browser is available to open the official service." } }
     fun watch(channel: TvChannel) { scope.launch {
@@ -124,16 +126,18 @@ internal fun WorldTvScreen(modifier: Modifier = Modifier, onStartTv: () -> Unit)
                 OutlinedButton(onClick = { chooser = "Sort" }) { Text(sort) }
                 OutlinedButton(onClick = { layout = if (layout == "Grid") "List" else "Grid"; prefs.edit().putString("layout", layout).apply() }) { Text(layout) }
                 FilterChip(category == "public", { category = if (category == "public") "" else "public" }, label = { Text("Public broadcasters") })
+                FilterChip(onlyChecked, { onlyChecked = !onlyChecked }, label = { Text("Recently checked") })
             } }
             item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Text(if (!ready) "Restoring TV…" else if (busy) "Refreshing worldwide directory…" else "${results.size} channels", color = c.muted, modifier = Modifier.weight(1f)); TextButton(enabled = !busy && ready, onClick = { scope.launch { refresh() } }) { Text("Refresh") } } }
-            item { Text("Directory: iptv-org. Signals may be offline or restricted. ${catalog?.updatedAt?.let { java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it)) }.orEmpty()}", color = c.muted, fontSize = 10.sp) }
-            if (results.isEmpty() && ready && !busy) item { Text("No channels match. Clear filters or refresh when online.", color = c.muted); TextButton(onClick = { query = ""; country = ""; language = ""; category = ""; favoritesOnly = false }) { Text("Clear filters") } }
+            item { Text("Directory: iptv-org + checked additions from Free-TV. Recent sample checks expire after 72 hours; availability may vary by region. ${catalog?.updatedAt?.let { java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it)) }.orEmpty()}", color = c.muted, fontSize = 10.sp) }
+            if (results.isEmpty() && ready && !busy) item { Text("No channels match. Clear filters or refresh when online.", color = c.muted); TextButton(onClick = { query = ""; country = ""; language = ""; category = ""; favoritesOnly = false; onlyChecked = false }) { Text("Clear filters") } }
             items(results.drop(currentPage * 60).take(60).chunked(if (layout == "List") 1 else 2), key = { row -> row.first().id }) { row -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { channel -> Surface(Modifier.weight(1f), shape = RoundedCornerShape(14.dp), color = c.panel) { Column(Modifier.padding(14.dp)) {
                     Text("▶  ${channel.name}", color = c.text, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth().clickable { watch(channel) })
                     Text("${tvCountryMarker(channel.country)} ${catalog?.countries?.get(channel.country) ?: channel.country.ifBlank { "My playlist" }}", color = c.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
                     Text(channel.languages.map { catalog?.languages?.get(it) ?: it }.joinToString(" · ").ifBlank { "Language unspecified" }, color = c.muted, fontSize = 11.sp)
                     Text("${channel.signals.size} signals · ${channel.signals.map { it.quality }.distinct().take(3).joinToString(" / ")}", color = c.accent, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
+                    channel.signals.map { it.checkedAt }.filter { recentTvSample(it) }.maxOrNull()?.let { checked -> Text("Sample checked ${java.text.DateFormat.getDateInstance().format(java.util.Date(checked))}", color = c.muted, fontSize = 10.sp) }
                     Row { TextButton(onClick = { watch(channel) }) { Text("Watch") }; TextButton(onClick = { favorites = if (channel.id in favorites) favorites - channel.id else favorites + channel.id; prefs.edit().putStringSet("favorites", favorites).apply() }) { Text(if (channel.id in favorites) "♥" else "♡") } }
                     if (channel.website.isNotBlank()) TextButton(onClick = { external(channel.website) }) { Text("Official site ↗", fontSize = 10.sp) }
                 } } }; if (row.size == 1 && layout == "Grid") Spacer(Modifier.weight(1f))

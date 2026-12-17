@@ -1,0 +1,1187 @@
+[
+  {
+    "channel": "TV7Albania.al",
+    "feed": "SD",
+    "title": "TV 7 Albania",
+    "url": "https://rpn3.bozztv.com/albaniatv/Med7-TV7Tirana/index.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:35.255Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "9Rush.au",
+    "feed": "Sydney",
+    "title": "9Rush",
+    "url": "https://i.mjh.nz/.r/rush-nsw.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:37.361Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "9Life.au",
+    "feed": "Sydney",
+    "title": "9Life",
+    "url": "https://i.mjh.nz/.r/life-nsw.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:40.372Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "BNTV.ba",
+    "feed": "SD",
+    "title": "RTV BN",
+    "url": "https://stream2.rtvbn.tv:8080/live_1935/bnstream/index.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:40.912Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "IciRDI.ca",
+    "feed": "SD",
+    "title": "ICI RDI",
+    "url": "https://rcavlive.akamaized.net/hls/live/704025/xcanrdi/master.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:40.975Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "9Gem.au",
+    "feed": "Sydney",
+    "title": "9Gem",
+    "url": "https://i.mjh.nz/.r/gem-nsw.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:41.282Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "RTRSTV.ba",
+    "feed": "SD",
+    "title": "Televizija Republike Srpske (RTRS)",
+    "url": "https://parh.rtrs.tv/tv/live/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:41.375Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "RedeBrasil.br",
+    "feed": "SD",
+    "title": "Rede Brasil",
+    "url": "https://video09.logicahost.com.br/redebrasiloficial/redebrasiloficial/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:41.852Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "SoloTV.cl",
+    "feed": "HD",
+    "title": "SoloTV",
+    "url": "https://stream.making.cl/memfs/ee909361-73e9-4e74-8391-5f1b0b8006c2.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:41.879Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "9Go.au",
+    "feed": "Sydney",
+    "title": "9Go!",
+    "url": "https://i.mjh.nz/.r/go-nsw.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:43.023Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "UCVTV.cl",
+    "feed": "SD",
+    "title": "UCV Televisión",
+    "url": "https://unlimited1-cl-isp.dps.live/ucvtv2/ucvtv2.smil/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:43.043Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "PlavaVinkovacka.hr",
+    "feed": "SD",
+    "title": "Plava Vinkovačka",
+    "url": "https://edge2.livebroadcastsolutions.com/hls/stream.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:44.113Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "Mega.cl",
+    "feed": "SD",
+    "title": "Mega",
+    "url": "https://unlimited2-cl-isp.dps.live/mega/mega.smil/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:44.330Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "PrahaTV.cz",
+    "feed": "SD",
+    "title": "Praha TV",
+    "url": "https://1977134029.rsc.cdn77.org/1977134029/index.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:44.964Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "LibertasTV.hr",
+    "feed": "SD",
+    "title": "Libertas TV",
+    "url": "https://stream.libertas.tv/memfs/6767a62d-34ce-4756-8df5-0722b0475870.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:45.086Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "TVSYD.dk",
+    "feed": "SD",
+    "title": "TV Syd+",
+    "url": "https://cdn.jwplayer.com/live/broadcast/bcZFHqNK.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:46.146Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "TaevasTV7.fi",
+    "feed": "SD",
+    "title": "Taevas TV7",
+    "url": "https://vod.tv7.fi/tv7-ee/_definst_/smil:tv7-ee.smil/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:46.280Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "LifeTV.ee",
+    "feed": "SD",
+    "title": "Life TV Estonia",
+    "url": "https://lifetv.bitflip.ee/live/stream2.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:47.195Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "TaivasTV7.fi",
+    "feed": "SD",
+    "title": "Taivas TV7",
+    "url": "https://vod.tv7.fi/tv7-fi/_definst_/smil:tv7-fi.smil/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:47.742Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "HimlenTV7.fi",
+    "feed": "SD",
+    "title": "Himlen TV7",
+    "url": "https://vod.tv7.fi/tv7-se/_definst_/smil:tv7-se.smil/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:47.747Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "KotiTV.fi",
+    "feed": "SD",
+    "title": "OnniTV",
+    "url": "https://onnitv.digitacdn.net/live/ott/onnitv/playlist.m3u8?organizationId=83459409&suiteItemId=83459780",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:48.154Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "OneChannel.gr",
+    "feed": "HD",
+    "title": "One Channel",
+    "url": "https://onechannel.siliconweb.com/one/stream/chunks_dvr.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:48.218Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "MTVUutiset.fi",
+    "feed": "SD",
+    "title": "MTV Uutiset Live",
+    "url": "https://live.streaming.a2d.tv/content/channels/uutiset/cmaf.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:48.288Z",
+    "browserCors": false,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "StarChannel.gr",
+    "feed": "SD",
+    "title": "Star",
+    "url": "https://livestar.siliconweb.com/starvod/star4/star4.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:48.418Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "DTV.hu",
+    "feed": "SD",
+    "title": "DTV",
+    "url": "https://cloudfront44.lexanetwork.com:1344/relay44_1/livestream002.sdp/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:50.508Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "KaposTV.hu",
+    "feed": "SD",
+    "title": "Kapos TV",
+    "url": "https://cloudfront44.lexanetwork.com:1344/relay01/broadcast004.sdp/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:50.678Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "KossuthRadio.hu",
+    "feed": "Radio",
+    "title": "Kossuth Rádió",
+    "url": "https://budapest-cache-1.antik.sk/live/kossuth_radio/index.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:50.891Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "BartokRadio.hu",
+    "feed": "Radio",
+    "title": "Bartók Rádió",
+    "url": "https://budapest-cache-1.antik.sk/live/bartok_radio/index.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:51.165Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "Rai1.it",
+    "feed": "SD",
+    "title": "Rai 1",
+    "url": "https://d3k8wzt41aflvx.cloudfront.net/RAI1/Live.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:51.705Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "DonnaTV.it",
+    "feed": "SD",
+    "title": "Donna TV",
+    "url": "https://5f11919dca3bd.streamlock.net/donnatv/donnatv/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:52.639Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "AlmaTV.it",
+    "feed": "SD",
+    "title": "Alma TV",
+    "url": "https://5f11919dca3bd.streamlock.net/almatv/almatv/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:53.643Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "Radio105TV.it",
+    "feed": "SD",
+    "title": "Radio 105 TV",
+    "url": "https://live02-seg.msr.cdn.mediaset.net/live/ch-ec/ec-clr.isml/index.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:53.928Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "KissKissTV.it",
+    "feed": "SD",
+    "title": "Radio KISS KISS TV",
+    "url": "https://kk.fluid.stream/KKMulti/smil:KissKissTV.smil/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:54.612Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "R101TV.it",
+    "feed": "SD",
+    "title": "R101 TV",
+    "url": "https://live02-seg.msr.cdn.mediaset.net/live/ch-er/er-clr.isml/index.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:54.813Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "RDSSocialTV.it",
+    "feed": "SD",
+    "title": "RDS Social TV",
+    "url": "https://stream.rdstv.radio/index.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:54.829Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "Canale21.it",
+    "feed": "SD",
+    "title": "Canale 21",
+    "url": "https://ch21napoli-cdn.encoders.immergo.tv/master.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:55.577Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "Canale21Extra.it",
+    "feed": "SD",
+    "title": "Canale 21 Extra",
+    "url": "https://ch21extra-cdn.encoders.immergo.tv/master.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:56.314Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "VirginRadioTV.it",
+    "feed": "SD",
+    "title": "Virgin Radio TV",
+    "url": "https://live02-seg.msr.cdn.mediaset.net/live/ch-ew/ew-clr.isml/index.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:57.113Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "RTL1025Traffic.it",
+    "feed": "SD",
+    "title": "RTL 102.5 Traffic",
+    "url": "https://dd782ed59e2a4e86aabf6fc508674b59.msvdn.net/live/S38122967/2lyQRIAAGgRR/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:57.193Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "RadioMonteCarloTV.it",
+    "feed": "SD",
+    "title": "Radio Montecarlo TV",
+    "url": "https://live02-seg.msr.cdn.mediaset.net/live/ch-bb/bb-clr.isml/index.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:57.902Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "RadioRadioTV.it",
+    "feed": "SD",
+    "title": "Radio Radio Tv",
+    "url": "https://200912.global.ssl.fastly.net/646b335e2291a2022444bb7c/live_22f84390fe1411ed919df3da85a483cc/rewind-14400.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:58.285Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "GoldTV.it",
+    "feed": "SD",
+    "title": "Gold Tv",
+    "url": "https://5f11919dca3bd.streamlock.net/goldtv/goldtv/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:58.553Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "SmashTV.mt",
+    "feed": "SD",
+    "title": "Smash TV",
+    "url": "https://stream.smashmalta.com/live/webplayer/livestream/1.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:59.504Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "CanalOnce.mx",
+    "feed": "HD",
+    "title": "Canal Once",
+    "url": "https://vivo.canaloncelive.tv/secureoncedos/oncedigital/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:57:59.582Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "TGNorba24.it",
+    "feed": "SD",
+    "title": "TG Norba 24",
+    "url": "https://live-telenorba.cdn.netrw.it/telenorba/hls/ccr/tgnorba/master.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:00.574Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "Telenorba.it",
+    "feed": "SD",
+    "title": "Telenorba",
+    "url": "https://live-telenorba.cdn.netrw.it/telenorba/hls/ccr/telenorba/master.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:00.811Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "RTVNoord.nl",
+    "feed": "SD",
+    "title": "RTV Noord",
+    "url": "https://media.rtvnoord.nl/live/rtvnoord/tv/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:02.455Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "VideoCalabria.it",
+    "feed": "SD",
+    "title": "Video Calabria",
+    "url": "https://a8a02dd9a49a4fc9810743615c65ab73.msvdn.net/live/S76734991/i6NeNqLYaspb/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:03.393Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "QuieroTV.mx",
+    "feed": "SD",
+    "title": "Quiero TV",
+    "url": "https://stream.ontvmx.com/ontv/ghxTYEQmKkB2UJyVuW/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:04.555Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "AdvocateBroadcastingNetwork.ng",
+    "feed": "SD",
+    "title": "Advocate Broadcasting Network",
+    "url": "https://viewmedia7219.bozztv.com/wmedia/viewmedia100/web_045/Stream/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:04.867Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "TV21.mk",
+    "feed": "SD",
+    "title": "TV 21 Ⓢ",
+    "url": "https://t2.tvmak.com/tv/TV21MK.m3u8?QScgsh2FfM",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:05.365Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "Kanal5.mk",
+    "feed": "SD",
+    "title": "Kanal 5 Ⓢ",
+    "url": "https://teve.mk/tvstanici/2/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:07.418Z",
+    "browserCors": false,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "BelsatTV.pl",
+    "feed": "SD",
+    "title": "Belsat",
+    "url": "https://iptv.prosto.tv/ch171/index.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:07.425Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "RTP1.pt",
+    "feed": "HD",
+    "title": "RTP1",
+    "url": "https://streaming-live.rtp.pt/liverepeater/smil:rtp1HD.smil/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:07.450Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "Arkhyz24.ru",
+    "feed": "SD",
+    "title": "Архыз 24",
+    "url": "https://live.mediacdn.ru/sr1/arhis24/playlist_hdhigh.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:10.635Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "Moskva24.ru",
+    "feed": "SD",
+    "title": "Москва 24",
+    "url": "https://stream.smotrim.ru/hls/moscow_24/playlist.m3u8?entity=channel&id=76&sign=e8e1bc15ce94ee7718ef8948500e5d21",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:12.117Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "CNNPortugal.pt",
+    "feed": "SD",
+    "title": "CNN Portugal",
+    "url": "https://github.com/LITUATUI/M3UPT/raw/main/M3U/CNN_Portugal.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:12.271Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "SolovyovLive.ru",
+    "feed": "SD",
+    "title": "Соловьёв Live",
+    "url": "https://stream.smotrim.ru/hls/solovievlive/playlist.m3u8?entity=channel&id=292&sign=83652f1317ad220efe74a7606d9a7f37",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:12.626Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "BlicTV.rs",
+    "feed": "SD",
+    "title": "Blic TV",
+    "url": "https://edge-rs-06.maksnet.tv/blictv-secure/smil:blictv-secure.smil/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:14.026Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "SomaliNationalTV.so",
+    "feed": "SD",
+    "title": "Somali National TV",
+    "url": "https://cd198.anystream.uk:9092/iqapp/s4ne/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:15.566Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "SNTVDaljir.so",
+    "feed": "SD",
+    "title": "SNTV Daljir",
+    "url": "https://cd198.anystream.uk:9092/iqapp/s2tve/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:15.686Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "ETB1.es",
+    "feed": "SD",
+    "title": "ETB1",
+    "url": "https://multimedia.eitb.eus/live-content/etb1hd-hls/master.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:17.154Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "ETB2.es",
+    "feed": "SD",
+    "title": "ETB2",
+    "url": "https://multimedia.eitb.eus/live-content/etb2hd-hls/master.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:18.002Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "TV3CAT.es",
+    "feed": "SD",
+    "title": "TV3Cat",
+    "url": "https://directes3-tv-int.3catdirectes.cat/live-content/tvi-hls/master.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:19.200Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "Kanal10.se",
+    "feed": "SD",
+    "title": "Kanal 10 Sverige",
+    "url": "https://rrr.sz.xlcdn.com/?account=cn_kanal10media&file=live_transcoded&type=live&service=wowza&protocol=https&output=playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:19.472Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "Sundskanalen.se",
+    "feed": "SD",
+    "title": "Sundskanalen",
+    "url": "https://stream.sundskanalen.se/live/view/index.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:19.506Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "BBCNews.uk",
+    "feed": "UK",
+    "title": "BBC News",
+    "url": "https://vs-hls-push-ww-live.akamaized.net/x=4/i=urn:bbc:pips:service:bbc_news_channel_hd/t=3840/v=pv14/b=5070016/main.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:19.850Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "TeleTicino.ch",
+    "feed": "SD",
+    "title": "Teleticino",
+    "url": "https://vstream-cdn.ch/hls/teleticino_720p/index.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:20.099Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "JewelleryMaker.uk",
+    "feed": "SD",
+    "title": "Jewellery Maker",
+    "url": "https://lo3.gemporia.com/abrjewellerymaker/smil:livestreamFullHD.smil/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:20.931Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "Now80s.uk",
+    "feed": "SD",
+    "title": "Now 80s",
+    "url": "https://lightning-now80s-samsunguk.amagi.tv/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:21.036Z",
+    "browserCors": false,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "SuspilneKrym.ua",
+    "feed": "SD",
+    "title": "Суспільне Крим",
+    "url": "https://ext.cdn.nashnet.tv/228.0.0.71/index.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:22.437Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "PervyygorodskoyOdessa.ua",
+    "feed": "SD",
+    "title": "Pervyy gorodskoy Odessa",
+    "url": "https://live.1tv.od.ua/stream1/channel1/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:25.216Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "TVA.ua",
+    "feed": "SD",
+    "title": "TVA",
+    "url": "https://hls.cdn.ua/tva.ua_live/livestream/chunklist_.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:25.798Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "AlHadath.sa",
+    "feed": "SD",
+    "title": "Al Hadath العربية",
+    "url": "https://live.alarabiya.net/alarabiapublish/alhadath.smil/alarabiapublish/alhadath_1080p/chunks.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:28.356Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "AmericasVoice.us",
+    "feed": "SD",
+    "title": "America's Voice",
+    "url": "https://d2jiqiw4g5lj5k.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/AmericasVoiceChannel-prod/AVSamsung/AVSamsung.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:28.410Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "CNBCEurope.uk",
+    "feed": "SD",
+    "title": "CNBC Europe",
+    "url": "https://amg01079-nbcuuk-amg01079c1-samsung-es-1261.playouts.now.amagi.tv/playlist/amg01079-nbcuukfast-cnbcpe-samsunges/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:31.327Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "MoconomyEconomyFinanceInfotainment.us",
+    "feed": "SD",
+    "title": "Moconomy",
+    "url": "https://amogonetworx-moconomy-2-us.tcl.wurl.tv/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T14:58:32.225Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "Yakutiya24.ru",
+    "feed": "SD",
+    "title": "Якутия 24",
+    "url": "https://live-saha.cdnvideo.ru/saha2/yak24rtmp_live.smil/playlist.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T15:00:01.821Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  },
+  {
+    "channel": "Kyiv.ua",
+    "feed": "SD",
+    "title": "Київ 24",
+    "url": "https://ext.cdn.nashnet.tv/228.0.0.15/index.m3u8",
+    "quality": "Auto",
+    "labels": [
+      "Free-TV"
+    ],
+    "referrer": null,
+    "user_agent": null,
+    "checkedAt": "2026-12-17T15:00:02.645Z",
+    "browserCors": true,
+    "source": "Free-TV/IPTV"
+  }
+]

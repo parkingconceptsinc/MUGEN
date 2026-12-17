@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTvCatalog, filterTv, parseM3u, preferredTvSignal, sortTvChannels, tvCountryFlag, tvUrl } from '../src/tvModel.ts';
+import { buildTvCatalog, filterTv, nextTvSignal, parseM3u, preferredTvSignal, recentTvCheck, sortTvChannels, tvCountryFlag, tvUrl } from '../src/tvModel.ts';
 import { tvServices } from '../src/tvServices.ts';
 
 const channel = (id, fields={}) => ({ id, name:id, country:'MX', categories:['news'], is_nsfw:false, ...fields });
@@ -77,4 +77,20 @@ test('TV ordering prioritizes exact titles and supports favorites, recent channe
 });
 test('TV country markers reject invalid codes without producing broken emoji', () => {
   assert.equal(tvCountryFlag('MX'),'🇲🇽'); assert.equal(tvCountryFlag('bad'),'◎'); assert.equal(tvCountryFlag(''),'◎');
+});
+test('recent media checks prefer a same-language signal and expire without deleting alternatives',()=>{
+  const now=Date.now();const c={id:'tv',streams:[{languages:['eng']},{languages:['spa'],checkedAt:now},{languages:['eng'],checkedAt:now}]};
+  assert.equal(preferredTvSignal(c,'eng'),2);assert.equal(preferredTvSignal(c,'spa'),1);assert.equal(recentTvCheck(now-73*3600_000),false);assert.equal(recentTvCheck(now+600_000),false);
+  c.streams[2].checkedAt=now-73*3600_000;assert.equal(preferredTvSignal(c,'eng'),0);assert.equal(c.streams.length,3);
+});
+test('automatic alternatives never repeat an attempt or silently change a known language',()=>{
+  const c={streams:[{languages:['spa']},{languages:['eng']},{languages:['spa']},{languages:[]}]};
+  assert.equal(nextTvSignal(c,0,new Set([0]),'spa'),2);assert.equal(nextTvSignal(c,0,new Set([0,2]),'spa'),-1);
+  assert.equal(nextTvSignal(c,1,new Set([1]),'spa'),-1);assert.equal(nextTvSignal(c,3,new Set([3]),''),-1);
+});
+test('untrusted future or stale connection reports cannot promote an unverified stream',()=>{
+  const now=Date.now();const source=data({checks:[{url:'https://tv.example/live.m3u8',checkedAt:new Date(now+3600_000).toISOString()}]});
+  assert.equal(buildTvCatalog(source,now).channels[0].streams[0].checkedAt,undefined);
+  source.checks[0].checkedAt=new Date(now).toISOString();source.checks[0].cors=false;
+  assert.equal(buildTvCatalog(source,now).channels[0].streams[0].checkedAt,undefined);
 });
