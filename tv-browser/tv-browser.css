@@ -1,0 +1,30 @@
+/* Dedicated TV entry point. Desktop and mobile PWA styles stay unchanged. */
+:root[data-tv-browser="on"] { font-size: 18px; }
+html[data-tv-browser="on"], html[data-tv-browser="on"] body { height: 100%; overflow: hidden; }
+.tv-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 50px; padding: 0 32px; background: #11131a; color: #fff; border-bottom: 1px solid #363843; }
+.tv-toolbar strong { font-size: 17px; letter-spacing: .14em; margin-right: auto; }
+.tv-toolbar a, .tv-toolbar button { border: 1px solid #51545e; border-radius: 6px; padding: 8px 14px; background: #252833; color: #fff; text-decoration: none; font-size: 15px; }
+html[data-tv-browser="on"] #root { height: calc(100% - 50px); }
+html[data-tv-browser="on"] .shell { height: 100%; }
+html[data-tv-browser="on"] .screen { padding: 12px 28px 30px; }
+html[data-tv-browser="on"] .screenHeader { margin-left: -12px; margin-right: -12px; background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-tv-browser="on"] .screenTitle h1 { font-size: 30px; }
+html[data-tv-browser="on"] .screenTitle small { font-size: 16px; }
+html[data-tv-browser="on"] .btn, html[data-tv-browser="on"] .rowMain, html[data-tv-browser="on"] .sidebar nav button, html[data-tv-browser="on"] .settingLink { font-size: 18px; min-height: 48px; }
+html[data-tv-browser="on"] .sidebar nav button { padding-top: 12px; padding-bottom: 12px; }
+html[data-tv-browser="on"] .trackText b, html[data-tv-browser="on"] .hubCollection b { font-size: 18px; }
+html[data-tv-browser="on"] .trackText small, html[data-tv-browser="on"] .hubCollection small { font-size: 15px; }
+html[data-tv-browser="on"] .iconBtn { min-height: 44px; min-width: 44px; }
+html[data-tv-browser="on"] :focus { outline: 3px solid #ffbc74 !important; outline-offset: 2px; }
+html[data-tv-browser="on"] .tv-toolbar :focus { outline-color: #fff !important; }
+html[data-tv-browser="on"] *, html[data-tv-browser="on"] *::before, html[data-tv-browser="on"] *::after { scroll-behavior: auto !important; animation-duration: .001s !important; transition-duration: .001s !important; }
+@media (min-width: 900px) and (orientation: landscape) {
+  html[data-tv-browser="on"] .hubHero { min-height: 270px; padding: 25px; }
+  html[data-tv-browser="on"] .hubHero h2 { font-size: 34px; }
+  html[data-tv-browser="on"] .hubHero p { font-size: 17px; }
+  html[data-tv-browser="on"] .hubComposition { height: 240px; }
+  html[data-tv-browser="on"] .hubCollections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1440px) {
+  html[data-tv-browser="on"] .hubCollections { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

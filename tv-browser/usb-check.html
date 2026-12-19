@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MUGEN TV — USB test</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a0b0e;color:#f7f7f7;font:20px Arial,sans-serif;padding:5vw}main{max-width:960px;margin:auto}h1{font-size:38px;margin:0 0 20px}p{line-height:1.5;color:#ccc}section{padding:24px;margin:20px 0;border:1px solid #42464e;border-radius:12px;background:#161820}label{display:block;margin:16px 0}input,button,a{font:inherit;color:inherit}input,button,a{padding:10px}input{width:100%;background:#272a34;border:1px solid #666}button,a{display:inline-block;background:#272a34;border:1px solid #666;border-radius:6px;text-decoration:none;margin:6px 0;color:#fff}a:focus,input:focus,button:focus{outline:4px solid #ffbc74;outline-offset:2px}#result{white-space:pre-wrap;overflow-wrap:break-word;word-wrap:break-word}video,img{max-width:100%;max-height:40vh}audio{width:100%}[hidden]{display:none!important}
+</style></head><body><main>
+<a href="./">Back to MUGEN TV</a>
+<h1>USB access test</h1>
+<p>Plug a USB drive containing a small MP3, MP4 or JPEG file into your TV. This test reads only the file you select. No files are uploaded or copied to browser storage.</p>
+<section>
+<label>1. Choose a file <input id="file" type="file" accept="audio/*,video/*,image/*,.mp3,.wav,.mp4,.mkv,.jpg,.png"></label>
+<label>2. Try a folder <input id="folder" type="file" webkitdirectory multiple></label>
+<button id="directory" type="button" hidden>Try the browser folder picker</button>
+<p id="capabilities" role="status"></p>
+</section>
+<section aria-live="polite"><h2>Test result</h2><p id="result">Waiting for a file or folder. If no picker appears, this TV browser may not support local file selection.</p><button id="play" type="button" hidden>Preview selected media</button><div id="preview"></div></section>
+</main>
+<script>
+(function(){
+  var w=window,d=document,file=d.getElementById('file'),folder=d.getElementById('folder'),directory=d.getElementById('directory'),result=d.getElementById('result'),preview=d.getElementById('preview'),play=d.getElementById('play'),selected=null,activeUrl=null,generation=0;
+  var urlApi=w.URL||w.webkitURL;
+  d.getElementById('capabilities').textContent='File input: '+('files' in file?'available':'not reported')+' · Folder input: '+('webkitdirectory' in folder?'reported':'not reported')+' · Directory picker: '+(typeof w.showDirectoryPicker==='function'?'reported':'not reported')+'. API availability does not prove USB access.';
+  function clearPreview(){while(preview.firstChild){var el=preview.firstChild;if(el.pause)el.pause();preview.removeChild(el);}if(activeUrl&&urlApi){urlApi.revokeObjectURL(activeUrl);activeUrl=null;}play.hidden=true;}
+  function mediaKind(f){var t=(f.type||'').split('/')[0],n=(f.name||'').toLowerCase();if(t==='audio'||t==='video'||t==='image')return t;if(/\.(mp3|wav|flac|m4a|ogg|aac)$/.test(n))return 'audio';if(/\.(mp4|mkv|webm|avi|mov|m4v|mpeg|mpg|ts)$/.test(n))return 'video';if(/\.(jpg|jpeg|png|gif|webp)$/.test(n))return 'image';return '';}
+  function examine(f,count){clearPreview();selected=null;var id=++generation;if(!f){result.textContent='No file was returned. Try selecting one file.';return;}selected=f;var description='Selected '+f.name+' ('+f.size+' bytes)'+(count>1?' · '+count+' files returned':'');result.textContent=description+'\nChecking the first bytes…';
+    if(!f.size){result.textContent=description+'\nEmpty file: access could not be verified with a nonempty sample.';return;}
+    if(typeof FileReader==='undefined'||typeof f.slice!=='function'){result.textContent=description+'\nFile selected; byte reading API not available.';return;}
+    var reader=new FileReader();reader.onload=function(){if(id!==generation)return;result.textContent=description+'\nPASS: browser read '+reader.result.byteLength+' local bytes. If you selected this from the USB drive, USB file access is confirmed for this model.';play.hidden=!(urlApi&&urlApi.createObjectURL&&mediaKind(f));};reader.onerror=function(){if(id===generation)result.textContent=description+'\nFAIL: file was selected but browser could not read it.';};try{reader.readAsArrayBuffer(f.slice(0,4096));}catch(e){if(id===generation)result.textContent=description+'\nFAIL: '+String(e.message||e);}
+  }
+  function picked(e){var files=e.target.files;if(files&&files.length){var candidate=files[0];for(var i=0;i<files.length;i++){if(mediaKind(files[i])&&files[i].size){candidate=files[i];break;}}examine(candidate,files.length);}else examine(null,0);e.target.value='';}
+  file.addEventListener('change',picked);folder.addEventListener('change',picked);
+  if(typeof w.showDirectoryPicker==='function'){directory.hidden=false;directory.addEventListener('click',function(){var attempt=++generation;clearPreview();selected=null;result.textContent='Opening a read-only directory picker…';w.showDirectoryPicker({mode:'read'}).then(function(handle){var iterator=handle.values(),seen=0;function next(){return iterator.next().then(function(item){if(attempt!==generation)return;if(item.done||seen>=100){result.textContent='Folder selected; no testable media file found within the first 100 top-level entries. Choose a file directly.';return;}seen++;if(item.value.kind==='file')return item.value.getFile().then(function(f){if(attempt!==generation)return;if(f.size&&mediaKind(f))examine(f,1);else return next();});return next();});}return next();}).catch(function(error){if(attempt===generation)result.textContent='Folder picker did not return readable media: '+String(error.message||error);});});}
+  play.addEventListener('click',function(){var f=selected;if(!f)return;clearPreview();var kind=mediaKind(f),el=d.createElement(kind==='image'?'img':kind);activeUrl=urlApi.createObjectURL(f);el.src=activeUrl;if(kind!=='image'){el.controls=true;el.preload='metadata';el.addEventListener('loadedmetadata',function(){result.textContent+='\nPlayable metadata loaded. Press Play to test the actual codec.';});el.addEventListener('error',function(){result.textContent+='\nPreview failed: this browser may not support the media codec.';});}else{el.alt='Selected local image';el.addEventListener('load',function(){result.textContent+='\nImage preview loaded.';});el.addEventListener('error',function(){result.textContent+='\nImage preview failed.';});}preview.appendChild(el);});
+  w.addEventListener('pagehide',clearPreview);
+}());
+</script></body></html>

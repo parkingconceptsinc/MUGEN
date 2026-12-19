@@ -9,7 +9,9 @@
     "build:tizen": "vite build --config tizen/vite.config.js && node tizen/prepare-build.mjs",
     "preview": "vite preview",
     "check:release": "node scripts/check-release.mjs",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "node --experimental-strip-types --test tests/*.test.mjs tv-browser/*.test.mjs",
+    "build:tv-browser": "vite build --config vite.config.tv-browser.ts",
+    "preview:tv-browser": "vite preview --config vite.config.tv-browser.ts"
   },
   "dependencies": {
     "@ffmpeg/core": "^0.12.10",
