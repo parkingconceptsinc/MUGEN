@@ -2,13 +2,21 @@ import { createPlaybackController } from "./playback.js";
 import { createPlaybackBookmarks } from "./bookmarks.js";
 import { collectUsbMedia } from "./scan.js";
 import { nextFocus } from "./focus.js";
+import { isVideo, playbackSources } from "./media.js";
+import { createTrackPreferences, initialSubtitle, languageName, localSubtitlePath } from "./tracks.js";
 
 const VERSION = __MUGEN_VERSION__;
-const VIDEO_EXTENSIONS = /\.(mp4|m4v|mkv|mov|webm|avi)$/i;
 const STORE_KEY = "mugen.tv.library.v1";
 const bookmarks = createPlaybackBookmarks(window.localStorage);
+const trackPreferences = createTrackPreferences(window.localStorage);
+let subtitleTimer = 0;
+// AVPlay switches tracks only while playing; a file paused during preparation applies them on Play.
+let pendingTrackSetup = false;
 let lastVideoCheckpointAt = 0;
 const PAGE_SIZE = 12;
+// The title and transport bar fade out over a playing video after this long without remote input.
+const CHROME_HIDE_MS = 3000;
+let chromeTimer = 0;
 const app = document.querySelector("#app");
 
 const state = {
@@ -28,6 +36,8 @@ const state = {
   scanCancelled: false,
   scanCount: 0,
   message: "Connect a USB drive, then choose Scan USB.",
+  subtitleOptions: [{ kind: "off", label: "Off" }],
+  subtitleChoice: 0,
 };
 
 const playback = createPlaybackController(window.webapis && window.webapis.avplay, (update) => {
@@ -36,7 +46,108 @@ const playback = createPlaybackController(window.webapis && window.webapis.avpla
   state.playing = update.status === "playing";
   state.message = update.message;
   paintPlayerStatus();
-});
+  showChrome();
+  if (pendingTrackSetup && update.status === "playing") setupTracks();
+}, { onReady: setupTracks, onSubtitle: paintSubtitle });
+
+// Called once AVPlay has prepared a file: list its subtitle choices and apply
+// the viewer's saved audio language and subtitle choice.
+function setupTracks() {
+  pendingTrackSetup = playback.getStatus() !== "playing";
+  const item = state.current;
+  const tracks = playback.getTracks();
+  const external = (item && item.subtitles || []).map((subtitle) => ({
+    kind: "external", path: localSubtitlePath(subtitle, window.tizen && tizen.filesystem), language: subtitle.language || "", forced: !!subtitle.forced,
+    label: (languageName(subtitle.language) || "File") + (subtitle.forced ? " (forced)" : "") + " · " + subtitle.name,
+  })).filter((option) => option.path);
+  state.subtitleOptions = [{ kind: "off", label: "Off" }].concat(external, tracks.text);
+  const preferredAudio = trackPreferences.audioLanguage;
+  const audio = preferredAudio && tracks.audio.find((track) => track.language === preferredAudio);
+  if (audio && audio.index !== tracks.currentAudio) playback.selectAudio(audio);
+  const start = initialSubtitle(state.subtitleOptions, trackPreferences.subtitles);
+  state.subtitleChoice = Math.max(0, state.subtitleOptions.indexOf(start));
+  playback.selectSubtitle(start);
+  paintTrackButtons();
+}
+
+function currentAudioTrack() {
+  const tracks = playback.getTracks();
+  return tracks.audio.find((track) => track.index === tracks.currentAudio) || tracks.audio[0] || null;
+}
+
+function cycleAudio() {
+  const tracks = playback.getTracks();
+  if (tracks.audio.length < 2) { state.message = "This file has only one audio track."; paintPlayerStatus(); return; }
+  const position = Math.max(0, tracks.audio.indexOf(currentAudioTrack()));
+  const next = tracks.audio[(position + 1) % tracks.audio.length];
+  const problem = playback.selectAudio(next);
+  if (!problem) trackPreferences.setAudio(next.language);
+  state.message = problem || "Audio: " + next.label + " (" + (tracks.audio.indexOf(next) + 1) + "/" + tracks.audio.length + ")";
+  paintTrackButtons();
+  paintPlayerStatus();
+}
+
+function cycleSubtitles() {
+  const options = state.subtitleOptions;
+  if (options.length < 2) { state.message = "No subtitles found for this file. Put a .srt file with the same name next to the video."; paintPlayerStatus(); return; }
+  const nextIndex = (state.subtitleChoice + 1) % options.length;
+  const problem = playback.selectSubtitle(options[nextIndex]);
+  if (!problem) {
+    state.subtitleChoice = nextIndex;
+    const option = options[nextIndex];
+    trackPreferences.setSubtitles({ on: option.kind !== "off", language: option.language || "" });
+  }
+  state.message = problem || "Subtitles: " + options[state.subtitleChoice].label;
+  paintTrackButtons();
+  paintPlayerStatus();
+}
+
+function paintTrackButtons() {
+  const audioButton = app.querySelector("[data-action='audio']");
+  const subtitleButton = app.querySelector("[data-action='subtitles']");
+  const audio = currentAudioTrack();
+  if (audioButton) {
+    audioButton.textContent = "Audio: " + (audio ? audio.label.replace(/ \(.*\)$/, "") : "—");
+    audioButton.disabled = playback.getTracks().audio.length < 2;
+  }
+  if (subtitleButton) {
+    const option = state.subtitleOptions[state.subtitleChoice] || state.subtitleOptions[0];
+    subtitleButton.textContent = "Subtitles: " + (option.kind === "off" ? "Off" : option.label.split(" · ")[0]);
+    subtitleButton.disabled = state.subtitleOptions.length < 2;
+  }
+}
+
+function paintSubtitle(text, durationMs) {
+  clearTimeout(subtitleTimer);
+  const line = app.querySelector("#subtitle-line");
+  if (!line) return;
+  line.textContent = text || "";
+  line.hidden = !text;
+  if (text && durationMs > 0) subtitleTimer = setTimeout(() => { line.textContent = ""; line.hidden = true; }, durationMs);
+}
+
+function chromeCanHide() {
+  return state.view === "player" && !!state.current && !!state.current.video && state.playerStatus === "playing";
+}
+
+function setChromeHidden(hidden) {
+  const view = app.querySelector(".player-view");
+  if (view) view.classList.toggle("chrome-hidden", hidden);
+}
+
+// Show the bar now; hide it again after CHROME_HIDE_MS while a video keeps playing.
+// Paused, loading, failed and audio playback keep the bar on screen.
+function showChrome() {
+  clearTimeout(chromeTimer);
+  setChromeHidden(false);
+  if (!chromeCanHide()) return;
+  chromeTimer = setTimeout(() => { if (chromeCanHide()) setChromeHidden(true); }, CHROME_HIDE_MS);
+}
+
+function chromeHidden() {
+  const view = app.querySelector(".player-view");
+  return !!view && view.classList.contains("chrome-hidden");
+}
 
 function loadItems() {
   try {
@@ -60,10 +171,6 @@ function saveItems() {
 function escapeHtml(value = "") {
   const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   return String(value).replace(/[&<>"']/g, (char) => entities[char]);
-}
-
-function isVideo(path) {
-  return VIDEO_EXTENSIONS.test(path);
 }
 
 function listUsbStorages() {
@@ -174,6 +281,9 @@ function play(item) {
   }
   checkpointPosition();
   state.current = item;
+  state.subtitleOptions = [{ kind: "off", label: "Off" }];
+  state.subtitleChoice = 0;
+  pendingTrackSetup = false;
   const resumeAt = bookmarks.get(item.path);
   state.message = resumeAt ? "Resuming " + item.name + "…" : "Opening " + item.name + "…";
   state.playerStatus = "loading";
@@ -181,14 +291,14 @@ function play(item) {
   state.view = "player";
   state.active = 0;
   render();
-  // AVPlay uses a fixed 1920-pixel coordinate system, regardless of CSS viewport.
-  const rect = document.querySelector(".player-stage").getBoundingClientRect();
-  const ratio = 1920 / document.documentElement.clientWidth;
-  playback.open(item.path, { x: Math.round(rect.left * ratio), y: Math.round(rect.top * ratio),
-    width: Math.round(rect.width * ratio), height: Math.round(rect.height * ratio) }, resumeAt);
+  showChrome();
+  // Video fills the whole screen. AVPlay uses a fixed 1920x1080 coordinate
+  // system regardless of the CSS viewport; letter-boxing keeps the aspect ratio.
+  playback.open(playbackSources(item, window.tizen && tizen.filesystem), { x: 0, y: 0, width: 1920, height: 1080 }, resumeAt);
 }
 
 function closePlayer() {
+  clearTimeout(chromeTimer);
   checkpointPosition();
   playback.close();
   state.playing = false;
@@ -214,7 +324,10 @@ function paintPlayerStatus() {
   const toggle = app.querySelector("[data-action='toggle']");
   if (toggle) toggle.textContent = state.playing ? "Pause" : "Play";
   const timeline = app.querySelector("#playback-progress");
-  if (timeline) { const position = playback.getTimeline(); timeline.textContent = prettyTime(position.position) + " / " + prettyTime(position.duration); }
+  const position = playback.getTimeline();
+  if (timeline) timeline.textContent = prettyTime(position.position) + " / " + prettyTime(position.duration);
+  const bar = app.querySelector("#playback-bar");
+  if (bar) bar.style.width = (position.duration > 0 ? Math.min(100, position.position / position.duration * 100) : 0) + "%";
 }
 
 function updateScanStatus() {
@@ -227,8 +340,13 @@ function itemCard(item, index) {
 }
 
 function render() {
+  const videoMode = state.view === "player" && !!state.current && !!state.current.video;
+  document.documentElement.classList.toggle("video-mode", videoMode);
+  document.body.classList.toggle("video-mode", videoMode);
   if (state.view === "player") {
-    app.innerHTML = `<main class="player-view"><div class="player-stage">${state.current && state.current.video ? `<object class="av-surface" type="application/avplayer"></object>` : ""}<div class="equalizer" ${state.current && state.current.video ? `hidden` : ""}>${Array.from({ length: 24 }, (_, i) => `<i style="height:${12 + (i % 7) * 9}%"></i>`).join("")}</div><span id="player-status" class="pill">${state.playerStatus.toUpperCase()}</span></div><section class="player-meta"><p class="eyebrow">NOW PLAYING</p><h1>${escapeHtml(state.current ? state.current.name : "MUGEN")}</h1><p>${escapeHtml(state.current ? state.current.storageLabel : "USB DRIVE")}</p><div class="player-actions"><button data-focusable="true" data-action="seek" data-ms="-10000">−10s</button><button data-focusable="true" data-action="toggle">${state.playing ? "Pause" : "Resume"}</button><button data-focusable="true" data-action="seek" data-ms="10000">+10s</button><button data-focusable="true" data-action="back">Back to library</button></div><p id="playback-progress" class="hint">0:00:00 / 0:00:00</p><p class="playback-message">${escapeHtml(state.message)}</p><p class="hint">Press BACK to return to your library.</p></section></main>`;
+    const video = !!(state.current && state.current.video);
+    app.innerHTML = `<main class="player-view ${video ? "is-video" : "is-audio"}"><div class="player-stage">${video ? `<object class="av-surface" type="application/avplayer"></object>` : `<div class="equalizer">${Array.from({ length: 24 }, (_, i) => `<i style="height:${12 + (i % 7) * 9}%"></i>`).join("")}</div>`}</div><div id="subtitle-line" class="subtitle-line" hidden></div><section class="player-chrome"><header class="player-top"><p class="eyebrow">NOW PLAYING</p><span id="player-status" class="pill">${state.playerStatus.toUpperCase()}</span></header><footer class="player-bar"><h1>${escapeHtml(state.current ? state.current.name : "MUGEN")}</h1><p class="player-source">${escapeHtml(state.current ? state.current.storageLabel : "USB DRIVE")}</p><div class="progress"><i id="playback-bar"></i></div><div class="player-row"><div class="player-actions"><button data-focusable="true" data-action="seek" data-ms="-10000">−10s</button><button data-focusable="true" data-action="toggle">${state.playing ? "Pause" : "Resume"}</button><button data-focusable="true" data-action="seek" data-ms="10000">+10s</button>${video ? `<button data-focusable="true" data-action="audio" disabled>Audio: —</button><button data-focusable="true" data-action="subtitles" disabled>Subtitles: Off</button>` : ""}<button data-focusable="true" data-action="back">Back to library</button></div><p id="playback-progress" class="hint">0:00:00 / 0:00:00</p></div><p class="playback-message">${escapeHtml(state.message)}</p></footer></section></main>`;
+    paintTrackButtons();
     paintFocus();
     return;
   }
@@ -252,6 +370,8 @@ function activate(node) {
   }
   else if (node.dataset.action === "back") closePlayer();
   else if (node.dataset.action === "toggle") togglePlayback();
+  else if (node.dataset.action === "audio") cycleAudio();
+  else if (node.dataset.action === "subtitles") cycleSubtitles();
   else if (node.dataset.action === "seek") playback.seekBy(Number(node.dataset.ms));
   else if (node.dataset.action === "page") {
     const lastPage = Math.max(0, Math.ceil(state.filtered.length / PAGE_SIZE) - 1);
@@ -277,6 +397,10 @@ function onKeyDown(event) {
   if (["LEFT", "RIGHT", "UP", "DOWN", "ENTER", "BACK", "ESCAPE", "PLAY", "PAUSE", "STOP", "PLAYPAUSE", "REWIND", "FAST_FORWARD"].indexOf(key) >= 0) event.preventDefault();
   if (state.view === "player") {
     if (["BACK", "ESCAPE", "STOP"].indexOf(key) >= 0) { closePlayer(); return; }
+    // The first arrow or OK press over a full-screen video only brings the bar back.
+    const wasHidden = chromeHidden();
+    showChrome();
+    if (wasHidden && ["LEFT", "RIGHT", "UP", "DOWN", "ENTER"].indexOf(key) >= 0) return;
     if (key === "PLAY") {
       if (["ended", "error", "idle"].indexOf(playback.getStatus()) >= 0) play(state.current);
       else playback.setPlaying(true);
@@ -309,6 +433,8 @@ app.addEventListener("focusin", (event) => {
   }
 });
 document.addEventListener("keydown", onKeyDown);
+// The Smart Remote pointer also brings the player bar back.
+document.addEventListener("mousemove", () => { if (state.view === "player") showChrome(); });
 // Update the timeline without rebuilding the remote-focus DOM on every tick.
 setInterval(() => {
   if (state.view !== "player" || document.hidden) return;

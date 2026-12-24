@@ -97,3 +97,13 @@ test('resume attempts to seek after playback preparation and ignores late callba
   av.ready();
   assert.deepEqual(seekCalls, [40000], 'near-end resume must restart instead of seeking');
 });
+
+test('a file that fails from its URI is retried from the stored path before reporting', () => {
+  const h = harness();
+  h.controller.open(['file:///opt/media/USBDriveA1/a.mkv', 'removable_sda1/a.mkv'], { x: 0, y: 0, width: 1920, height: 1080 });
+  h.preparations[0].failed('PLAYER_ERROR_INVALID_URI');
+  assert.deepEqual(h.calls.filter(([name]) => name === 'open').map(([, path]) => path), ['file:///opt/media/USBDriveA1/a.mkv', 'removable_sda1/a.mkv']);
+  h.preparations[1].failed('PLAYER_ERROR_NOT_SUPPORTED_FILE');
+  assert.equal(h.controller.getStatus(), 'error');
+  assert.match(h.changes.at(-1).message, /format or codec is not supported/);
+});
