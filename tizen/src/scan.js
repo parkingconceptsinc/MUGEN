@@ -1,5 +1,4 @@
-const MEDIA = /\.(mp4|m4v|mkv|mov|webm|avi|mp3|m4a|aac|flac|wav|ogg|wma)$/i;
-const VIDEO = /\.(mp4|m4v|mkv|mov|webm|avi)$/i;
+import { isMedia, isVideo } from "./media.js";
 
 // Continue past an unreadable child, but never report a truncated scan as complete.
 export async function collectUsbMedia(root, storageLabel, {
@@ -24,8 +23,13 @@ export async function collectUsbMedia(root, storageLabel, {
         const children = await new Promise((resolve, reject) => entry.listFiles(resolve, reject));
         for (let i = children.length - 1; i >= 0; i--) stack.push({ entry: children[i], depth: depth + 1 });
       } catch { unreadable++; }
-    } else if (MEDIA.test(entry.name)) {
-      items.push({ id: storageLabel + ":" + path, path, name: entry.name, storageLabel, video: VIDEO.test(entry.name) });
+    } else if (isMedia(entry.name)) {
+      const item = { id: storageLabel + ":" + path, path, name: entry.name, storageLabel, video: isVideo(entry.name) };
+      try {
+        const uri = entry.toURI && entry.toURI();
+        if (uri && uri !== path) item.uri = uri;
+      } catch {}
+      items.push(item);
     }
     if (++checked % 50 === 0) {
       onProgress(items.length);

@@ -168,6 +168,19 @@ try {
   await screen.locator(".media-row").first().click();
   await screen.evaluate(() => window.__preparations[2].ready());
   assert.equal(await screen.evaluate(() => window.__avCalls.filter(([name]) => name === "seekTo").at(-1)[1]), 30000);
+  // Video fills the screen, and the title/transport bar fades out after 3 seconds of playback.
+  assert.deepEqual(await screen.evaluate(() => window.__avCalls.filter(([name]) => name === "setDisplayRect").at(-1).slice(1)), [0, 0, 1920, 1080]);
+  assert.deepEqual(await screen.evaluate(() => { const r = document.querySelector(".av-surface").getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }), [0, 0, 1920, 1080]);
+  assert.equal(await screen.locator(".player-view.chrome-hidden").count(), 0);
+  await screen.waitForSelector(".player-view.chrome-hidden", { timeout: 4500 });
+  const focusedControl = await screen.evaluate(() => document.activeElement.dataset.action);
+  await screen.keyboard.press("ArrowRight");
+  assert.equal(await screen.locator(".player-view.chrome-hidden").count(), 0, "a remote key brings the bar back");
+  assert.equal(await screen.evaluate(() => document.activeElement.dataset.action), focusedControl, "the revealing key does not move focus");
+  await screen.evaluate(() => window.__mediaKey(19));
+  await delay(3500);
+  assert.equal(await screen.locator(".player-view.chrome-hidden").count(), 0, "the bar stays while paused");
+  if (process.env.MUGEN_ARTIFACT_DIR) await screen.screenshot({ path: process.env.MUGEN_ARTIFACT_DIR + "/tizen-player.png" });
   await screen.keyboard.press("Escape");
   assert.deepEqual(tvErrors, []);
   console.log('PASS Tizen browser simulation: spatial D-pad navigation, paging, video surface, late preparation, distinct media keys and D-pad Back');

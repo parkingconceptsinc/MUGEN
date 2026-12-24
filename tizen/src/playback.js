@@ -1,5 +1,9 @@
 // AVPlay preparation is asynchronous. Every callback belongs to one opening;
 // leaving the player must invalidate it before releasing the native decoder.
+import { describePlaybackError } from "./media.js";
+
+// `source` may be one location or a list tried in order: a file that fails to
+// open or prepare from one location is retried from the next before reporting.
 export function createPlaybackController(avplay, onChange) {
   let generation = 0;
   let status = "idle";
@@ -16,15 +20,22 @@ export function createPlaybackController(avplay, onChange) {
     }
     status = "idle";
   }
-  function open(path, rect, resumeAtMs = 0) {
+  function open(source, rect, resumeAtMs = 0) {
+    const sources = (Array.isArray(source) ? source : [source]).filter(Boolean);
+    attempt(sources, 0, rect, resumeAtMs);
+  }
+  function attempt(sources, index, rect, resumeAtMs) {
     release();
-    intendedPlaying = true;
+    intendedPlaying = index ? intendedPlaying : true;
+    const path = sources[index];
     const opening = generation;
     const current = () => opening === generation;
+    let started = false;
     const fail = (error) => {
       if (!current()) return;
+      if (!started && index + 1 < sources.length) { attempt(sources, index + 1, rect, resumeAtMs); return; }
       release();
-      publish("error", "Playback failed. Check the USB connection and this TV's supported formats. " + String(error && error.message || error || ""));
+      publish("error", describePlaybackError(error));
     };
     if (!avplay) {
       publish("unavailable", "USB playback is available on Samsung TV. Browser preview has no AVPlay decoder.");
@@ -49,6 +60,7 @@ export function createPlaybackController(avplay, onChange) {
           // A pause key during preparation records intent without calling AVPlay
           // in an invalid state. READY can be played later by an explicit action.
           if (intendedPlaying) avplay.play();
+          started = true;
           publish(intendedPlaying ? "playing" : "ready", intendedPlaying ? "Playback started." : "Ready. Choose Play to start.");
           // Resume only after AVPlay preparation, and never seek blindly into the final seconds.
           // A delayed callback from a previous opening has no effect.
