@@ -1,12 +1,17 @@
 // AVPlay preparation is asynchronous. Every callback belongs to one opening;
 // leaving the player must invalidate it before releasing the native decoder.
 import { describePlaybackError } from "./media.js";
+import { readTracks, cleanSubtitleText } from "./tracks.js";
 
 // `source` may be one location or a list tried in order: a file that fails to
 // open or prepare from one location is retried from the next before reporting.
-export function createPlaybackController(avplay, onChange) {
+// hooks.onReady() runs once per opening after AVPlay has prepared and started;
+// hooks.onSubtitle(text, durationMs) delivers subtitle lines the page must draw.
+export function createPlaybackController(avplay, onChange, hooks = {}) {
   let generation = 0;
   let status = "idle";
+  let tracks = { audio: [], text: [] };
+  let subtitleOn = false;
   let intendedPlaying = true;
   const publish = (next, message) => {
     status = next;
@@ -14,6 +19,9 @@ export function createPlaybackController(avplay, onChange) {
   };
   function release() {
     generation++;
+    tracks = { audio: [], text: [] };
+    if (subtitleOn && hooks.onSubtitle) hooks.onSubtitle("", 0);
+    subtitleOn = false;
     if (avplay) {
       try { avplay.stop(); } catch {}
       try { avplay.close(); } catch {}
@@ -51,6 +59,12 @@ export function createPlaybackController(avplay, onChange) {
           publish("ended", "Playback complete. Choose Play to replay, or Back to library.");
         },
         onerror: fail,
+        onsubtitlechange(duration, text, type) {
+          if (!current() || !subtitleOn || !hooks.onSubtitle) return;
+          // Type "1" is a bitmap subtitle (DVB/PGS); only text can be drawn here.
+          if (String(type) === "1") return;
+          hooks.onSubtitle(cleanSubtitleText(text), Number(duration) || 0);
+        },
       });
       avplay.setDisplayRect(rect.x, rect.y, rect.width, rect.height);
       avplay.setDisplayMethod("PLAYER_DISPLAY_MODE_LETTER_BOX");
@@ -61,7 +75,15 @@ export function createPlaybackController(avplay, onChange) {
           // in an invalid state. READY can be played later by an explicit action.
           if (intendedPlaying) avplay.play();
           started = true;
+          try { tracks = readTracks(typeof avplay.getTotalTrackInfo === "function" ? avplay.getTotalTrackInfo() : []); }
+          catch { tracks = { audio: [], text: [] }; }
+          try {
+            const playing = typeof avplay.getCurrentStreamInfo === "function" ? avplay.getCurrentStreamInfo() : [];
+            const audio = (playing || []).find((track) => track && track.type === "AUDIO");
+            tracks.currentAudio = audio ? Number(audio.index) : (tracks.audio[0] ? tracks.audio[0].index : -1);
+          } catch { tracks.currentAudio = tracks.audio[0] ? tracks.audio[0].index : -1; }
           publish(intendedPlaying ? "playing" : "ready", intendedPlaying ? "Playback started." : "Ready. Choose Play to start.");
+          if (hooks.onReady && current()) hooks.onReady();
           // Resume only after AVPlay preparation, and never seek blindly into the final seconds.
           // A delayed callback from a previous opening has no effect.
           if (Number.isFinite(resumeAtMs) && resumeAtMs >= 1000 && typeof avplay.seekTo === "function") {
@@ -118,6 +140,37 @@ export function createPlaybackController(avplay, onChange) {
       return false;
     }
   }
-  return { open, close: release, setPlaying, seekBy, getTimeline, getStatus: () => status,
+  // AVPlay switches audio only while playing; subtitles while playing or paused.
+  function selectAudio(track) {
+    if (!avplay || !track || typeof avplay.setSelectTrack !== "function") return "Audio tracks cannot be changed on this TV.";
+    if (status !== "playing") return "Resume playback to change the audio language.";
+    try { avplay.setSelectTrack("AUDIO", track.index); tracks.currentAudio = track.index; return ""; }
+    catch (error) { return "This TV could not switch the audio track: " + String(error && error.message || error); }
+  }
+  function selectSubtitle(option) {
+    if (!avplay) return "Subtitles are available on Samsung TV.";
+    if (["playing", "paused"].indexOf(status) < 0) return "Start playback to change subtitles.";
+    try {
+      if (!option || option.kind === "off") {
+        subtitleOn = false;
+        if (typeof avplay.setSilentSubtitle === "function") avplay.setSilentSubtitle(true);
+        if (hooks.onSubtitle) hooks.onSubtitle("", 0);
+        return "";
+      }
+      if (option.kind === "external") {
+        if (!option.path || typeof avplay.setExternalSubtitlePath !== "function") return "This TV cannot open external subtitle files.";
+        avplay.setExternalSubtitlePath(option.path);
+      } else {
+        avplay.setSelectTrack("TEXT", option.index);
+      }
+      if (typeof avplay.setSilentSubtitle === "function") avplay.setSilentSubtitle(false);
+      if (hooks.onSubtitle) hooks.onSubtitle("", 0);
+      subtitleOn = true;
+      return "";
+    } catch (error) {
+      return "This TV could not show these subtitles: " + String(error && error.message || error);
+    }
+  }
+  return { open, close: release, getTracks: () => tracks, selectAudio, selectSubtitle, setPlaying, seekBy, getTimeline, getStatus: () => status,
     toggle: () => setPlaying(status === "loading" ? !intendedPlaying : status !== "playing") };
 }

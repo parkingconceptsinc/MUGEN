@@ -117,7 +117,7 @@ try {
   const tvErrors = [];
   screen.on('pageerror', error => tvErrors.push(error.message));
   await screen.addInitScript(() => {
-    localStorage.setItem('mugen.tv.library.v1', JSON.stringify(Array.from({ length: 25 }, (_, i) => ({ id: 'item' + i, path: '/usb/Movie' + i + '.mp4', name: 'Movie ' + i + '.mp4', storageLabel: 'removable_sda', video: true }))));
+    if (!sessionStorage.getItem('keepLibrary')) localStorage.setItem('mugen.tv.library.v1', JSON.stringify(Array.from({ length: 25 }, (_, i) => ({ id: 'item' + i, path: '/usb/Movie' + i + '.mp4', name: 'Movie ' + i + '.mp4', storageLabel: 'removable_sda', video: true }))));
     window.__avCalls = [];
     window.__preparations = [];
     window.webapis = { avplay: Object.fromEntries(['open', 'stop', 'close', 'play', 'pause', 'setDisplayRect', 'setDisplayMethod', 'setListener'].map(name => [name, (...args) => window.__avCalls.push([name, ...args])])) };
@@ -125,6 +125,11 @@ try {
     webapis.avplay.getDuration = () => 90000;
     webapis.avplay.getCurrentTime = () => 30000;
     webapis.avplay.seekTo = (at, done) => { window.__avCalls.push(['seekTo', at]); if (done) done(); };
+    window.__tracks = JSON.parse(sessionStorage.getItem('tracks') || '[]');
+    webapis.avplay.getTotalTrackInfo = () => window.__tracks;
+    webapis.avplay.getCurrentStreamInfo = () => window.__tracks.filter(track => track.type === 'AUDIO').slice(0, 1);
+    for (const name of ['setSelectTrack', 'setSilentSubtitle', 'setExternalSubtitlePath']) webapis.avplay[name] = (...args) => window.__avCalls.push([name, ...args]);
+    webapis.avplay.setListener = listener => { window.__avListener = listener; window.__avCalls.push(['setListener']); };
     window.tizen = { tvinputdevice: { registerKey() {} } };
     window.__mediaKey = keyCode => document.dispatchEvent(new KeyboardEvent('keydown', { keyCode, bubbles: true }));
   });
@@ -180,7 +185,41 @@ try {
   await screen.evaluate(() => window.__mediaKey(19));
   await delay(3500);
   assert.equal(await screen.locator(".player-view.chrome-hidden").count(), 0, "the bar stays while paused");
+  await screen.keyboard.press("Escape");
+  // Audio language and subtitles: a file with two audio tracks, one embedded subtitle and a .srt beside it.
+  await screen.evaluate(() => {
+    const items = JSON.parse(localStorage.getItem("mugen.tv.library.v1"));
+    items.forEach(item => { item.subtitles = [{ name: item.name.replace(".mp4", ".es.srt"), path: "file:///opt/media/USB/" + item.name.replace(".mp4", ".es.srt"), language: "es", forced: false }]; });
+    localStorage.setItem("mugen.tv.library.v1", JSON.stringify(items));
+    sessionStorage.setItem("keepLibrary", "1");
+    window.__tracks = [{ index: 1, type: "AUDIO", extra_info: '{"language":"eng","channels":"6"}' }, { index: 2, type: "AUDIO", extra_info: '{"language":"spa","channels":"2"}' }, { index: 3, type: "TEXT", extra_info: '{"track_lang":"fra"}' }];
+    sessionStorage.setItem("tracks", JSON.stringify(window.__tracks));
+  });
+  await screen.reload();
+  await screen.locator("[data-view=movies]").click();
+  await screen.locator(".media-row").first().click();
+  await screen.evaluate(() => window.__preparations.at(-1).ready());
+  assert.equal(await screen.locator("[data-action=audio]").innerText(), "Audio: English");
+  assert.equal(await screen.locator("[data-action=subtitles]").innerText(), "Subtitles: Español", "a .srt beside the video is turned on");
+  assert.equal(await screen.evaluate(() => window.__avCalls.filter(([name]) => name === "setExternalSubtitlePath").at(-1)[1]), "/opt/media/USB/Movie 0.es.srt");
+  await screen.evaluate(() => window.__avListener.onsubtitlechange("3000", "<i>Hola</i>", "0"));
+  assert.equal(await screen.locator("#subtitle-line").innerText(), "Hola");
+  await screen.locator("[data-action=audio]").click();
+  assert.equal(await screen.locator("[data-action=audio]").innerText(), "Audio: Español");
+  assert.deepEqual(await screen.evaluate(() => window.__avCalls.filter(([name]) => name === "setSelectTrack").at(-1)), ["setSelectTrack", "AUDIO", 2]);
+  await screen.locator("[data-action=subtitles]").click();
+  assert.equal(await screen.locator("[data-action=subtitles]").innerText(), "Subtitles: Français");
+  assert.deepEqual(await screen.evaluate(() => window.__avCalls.filter(([name]) => name === "setSelectTrack").at(-1)), ["setSelectTrack", "TEXT", 3]);
   if (process.env.MUGEN_ARTIFACT_DIR) await screen.screenshot({ path: process.env.MUGEN_ARTIFACT_DIR + "/tizen-player.png" });
+  await screen.locator("[data-action=subtitles]").click();
+  assert.equal(await screen.locator("[data-action=subtitles]").innerText(), "Subtitles: Off");
+  assert.equal(await screen.locator("#subtitle-line").isHidden(), true);
+  // The next file starts with the saved choices: Spanish audio, subtitles off.
+  await screen.keyboard.press("Escape");
+  await screen.locator(".media-row").nth(1).click();
+  await screen.evaluate(() => window.__preparations.at(-1).ready());
+  assert.equal(await screen.locator("[data-action=audio]").innerText(), "Audio: Español");
+  assert.equal(await screen.locator("[data-action=subtitles]").innerText(), "Subtitles: Off");
   await screen.keyboard.press("Escape");
   assert.deepEqual(tvErrors, []);
   console.log('PASS Tizen browser simulation: spatial D-pad navigation, paging, video surface, late preparation, distinct media keys and D-pad Back');
